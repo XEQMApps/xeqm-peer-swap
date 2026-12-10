@@ -47,6 +47,7 @@ from basicswap.bin.run import (
     getCoreBinName,
     getCoreBinArgs,
     getWalletBinName,
+    getXmrWalletConfFilename,
 )
 
 from basicswap.interface.prepare_util import (
@@ -72,6 +73,10 @@ from basicswap.interface.wow.core import (
     DEFAULT_WOW_RESTORE_HEIGHT,
     prepare_module as wow_prepare,
 )
+from basicswap.interface.xeqm.core import (
+    DEFAULT_XEQM_RESTORE_HEIGHT,
+    prepare_module as xeqm_prepare,
+)
 from basicswap.interface.pivx.core import prepare_module as pivx_prepare
 from basicswap.interface.firo.core import prepare_module as firo_prepare
 from basicswap.interface.doge.core import prepare_module as doge_prepare
@@ -90,6 +95,7 @@ coin_prepare_modules = {
     "namecoin": nmc_prepare,
     "monero": xmr_prepare,
     "wownero": wow_prepare,
+    "xeqm": xeqm_prepare,
     "pivx": pivx_prepare,
     "firo": firo_prepare,
 }
@@ -129,6 +135,11 @@ known_coins = {
         wow_prepare.version,
         wow_prepare.version_tag,
         wow_prepare.signers.keys(),
+    ),
+    "xeqm": (
+        xeqm_prepare.version,
+        xeqm_prepare.version_tag,
+        xeqm_prepare.signers.keys(),
     ),
     "pivx": (
         pivx_prepare.version,
@@ -682,7 +693,7 @@ def modify_tor_config(
     coin_settings = settings["chainclients"][coin]
     data_dir = coin_settings["datadir"]
 
-    if coin in ("monero", "wownero"):
+    if coin in ("monero", "wownero", "xeqm"):
         core_conf_name: str = coin_settings.get("config_filename", coin + "d.conf")
         core_conf_path = os.path.join(data_dir, core_conf_name)
         if not os.path.exists(core_conf_path):
@@ -861,12 +872,17 @@ def printHelp():
         )
     )
     print(
+        "--xeqmrestoreheight=n    Block height to restore XEQM wallet from, default:{}.".format(
+            DEFAULT_XEQM_RESTORE_HEIGHT
+        )
+    )
+    print(
         "--walletrestoretime=n     Time to restore wallets from, default:{}, -1 for now.".format(
             DEFAULT_RESTORE_TIME
         )
     )
     print(
-        '--trustremotenode        Set trusted-daemon for XMR and WOW, default:true, =false for untrusted. "trusted_daemon": "auto" in basicswap.json: true when daemon rpchost value is a private ip address else false'
+        '--trustremotenode        Set trusted-daemon for XMR, WOW and XEQM, default:true, =false for untrusted. "trusted_daemon": "auto" in basicswap.json: true when daemon rpchost value is a private ip address else false'
     )
     print(
         "--noextractover          Prevent extracting cores if files exist.  Speeds up tests"
@@ -1038,6 +1054,9 @@ def initialise_wallets(
                             coin_settings["datadir"],
                             coin_settings["bindir"],
                             filename,
+                            wallet_config_filename=getXmrWalletConfFilename(
+                                coin_name, coin_settings
+                            ),
                         )
                     )
             elif coin_settings["manage_daemon"]:
@@ -1420,6 +1439,7 @@ def main():
     htmlhost = "127.0.0.1"
     xmr_restore_height = DEFAULT_XMR_RESTORE_HEIGHT
     wow_restore_height = DEFAULT_WOW_RESTORE_HEIGHT
+    xeqm_restore_height = DEFAULT_XEQM_RESTORE_HEIGHT
     print_versions = False
     prepare_bin_only = False
     upgrade_cores = False
@@ -1502,7 +1522,8 @@ def main():
         if name == "skipbtcfastsyncchecks":
             extra_opts["check_btc_fastsync"] = False
             continue
-        if name == "trustremotenode":
+        if name == "trustremotenode" and len(s) == 1:
+            # --trustremotenode=<value> is handled below
             extra_opts["trust_remote_node"] = True
             continue
         if name == "noreleasesizecheck":
@@ -1588,6 +1609,9 @@ def main():
                 continue
             if name == "wowrestoreheight":
                 wow_restore_height = int(s[1])
+                continue
+            if name == "xeqmrestoreheight":
+                xeqm_restore_height = int(s[1])
                 continue
             if name == "walletrestoretime":
                 extra_opts["walletrestoretime"] = int(s[1])
@@ -1795,6 +1819,7 @@ def main():
         "namecoin": nmc_prepare.getConfigSegment(prepare_ctx),
         "monero": xmr_prepare.getConfigSegment(prepare_ctx),
         "wownero": wow_prepare.getConfigSegment(prepare_ctx),
+        "xeqm": xeqm_prepare.getConfigSegment(prepare_ctx),
         "pivx": pivx_prepare.getConfigSegment(prepare_ctx),
         "dash": dash_prepare.getConfigSegment(prepare_ctx),
         "firo": firo_prepare.getConfigSegment(prepare_ctx),
@@ -1873,6 +1898,8 @@ def main():
     chainclients["wownero"]["trusted_daemon"] = extra_opts.get(
         "trust_remote_node", True
     )
+    chainclients["xeqm"]["restore_height"] = xeqm_restore_height
+    chainclients["xeqm"]["trusted_daemon"] = extra_opts.get("trust_remote_node", True)
 
     if extra_opts.get("dash_v20_compatible", False):
         chainclients["dash"]["wallet_v20_compatible"] = True

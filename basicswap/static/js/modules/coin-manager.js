@@ -138,6 +138,15 @@ const CoinManager = (function() {
             priceKey: 'wownero',
             historicalDays: 30,
             icon: 'Wownero.png'
+        },
+        {
+            symbol: 'XEQM',
+            name: 'xeqm',
+            displayName: 'XEQM',
+            aliases: ['xeqm'],
+            priceKey: 'xeqm',
+            historicalDays: 30,
+            icon: 'XEQM.png'
         }
     ];
     const symbolToInfo = {};

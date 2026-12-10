@@ -125,7 +125,7 @@
       
       const calculatedAmount = this.calculateAmount(balance, percent, cid);
       
-      const specialCids = [6, 9];
+      const specialCids = [6, 9, 64];
       if (specialCids.includes(cid) && percent === 1) {
         amountInput.setAttribute('data-hidden', 'true');
         amountInput.placeholder = 'Sweep All';

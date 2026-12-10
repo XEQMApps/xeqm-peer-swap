@@ -215,13 +215,14 @@ def startDaemon(node_dir, bin_dir, daemon_bin, opts=[], extra_config={}):
     )
 
 
-def startXmrDaemon(node_dir, bin_dir, daemon_bin, opts=[]):
+def startXmrDaemon(node_dir, bin_dir, daemon_bin, opts=[], config_filename=None):
     daemon_path = os.path.expanduser(os.path.join(bin_dir, daemon_bin))
 
     datadir_path = os.path.expanduser(node_dir)
-    config_filename = (
-        "wownerod.conf" if daemon_bin.startswith("wow") else "monerod.conf"
-    )
+    if config_filename is None:
+        config_filename = (
+            "wownerod.conf" if daemon_bin.startswith("wow") else "monerod.conf"
+        )
     args = [
         daemon_path,
         "--non-interactive",
@@ -246,7 +247,9 @@ def startXmrDaemon(node_dir, bin_dir, daemon_bin, opts=[]):
     )
 
 
-def startXmrWalletDaemon(node_dir, bin_dir, wallet_bin, opts=[]):
+def startXmrWalletDaemon(
+    node_dir, bin_dir, wallet_bin, opts=[], wallet_config_filename=None
+):
     daemon_path = os.path.expanduser(os.path.join(bin_dir, wallet_bin))
     args = [daemon_path]
 
@@ -260,11 +263,12 @@ def startXmrWalletDaemon(node_dir, bin_dir, wallet_bin, opts=[]):
 
     data_dir = os.path.expanduser(node_dir)
 
-    wallet_config_filename = (
-        "wownero-wallet-rpc.conf"
-        if wallet_bin.startswith("wow")
-        else "monero_wallet.conf"
-    )
+    if wallet_config_filename is None:
+        wallet_config_filename = (
+            "wownero-wallet-rpc.conf"
+            if wallet_bin.startswith("wow")
+            else "monero_wallet.conf"
+        )
     config_path = os.path.join(data_dir, wallet_config_filename)
     if path_exists(config_path):
         args += ["--config-file=" + config_path]
@@ -307,6 +311,17 @@ def startXmrWalletDaemon(node_dir, bin_dir, wallet_bin, opts=[]):
         ),
         [wallet_stdout, wallet_stderr],
         os.path.basename(wallet_bin),
+    )
+
+
+def getXmrWalletConfFilename(coin_name: str, coin_settings) -> str:
+    return coin_settings.get(
+        "wallet_config_filename",
+        (
+            "monero_wallet.conf"
+            if coin_name == "monero"
+            else (coin_name + "-wallet-rpc.conf")
+        ),
     )
 
 
@@ -459,12 +474,19 @@ def runClient(
             except Exception as e:  # noqa: F841
                 logger.warning(f"Not starting unknown coin: {c}")
                 continue
-            if c in ("monero", "wownero"):
+            if c in ("monero", "wownero", "xeqm"):
                 if v["manage_daemon"] is True:
                     swap_client.log.info(f"Starting {display_name} daemon")
                     filename: str = getCoreBinName(coin_id, v, c + "d")
 
-                    daemons.append(startXmrDaemon(v["datadir"], v["bindir"], filename))
+                    daemons.append(
+                        startXmrDaemon(
+                            v["datadir"],
+                            v["bindir"],
+                            filename,
+                            config_filename=v.get("config_filename", c + "d.conf"),
+                        )
+                    )
                     pid = daemons[-1].handle.pid
                     swap_client.log.info(f"Started {filename} {pid}")
 
@@ -510,7 +532,11 @@ def runClient(
                     filename: str = getWalletBinName(coin_id, v, c + "-wallet-rpc")
                     daemons.append(
                         startXmrWalletDaemon(
-                            v["datadir"], v["bindir"], filename, wallet_opts
+                            v["datadir"],
+                            v["bindir"],
+                            filename,
+                            wallet_opts,
+                            wallet_config_filename=getXmrWalletConfFilename(c, v),
                         )
                     )
                     pid = daemons[-1].handle.pid

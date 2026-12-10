@@ -994,7 +994,7 @@ class XMRInterface(CoinInterface):
                         "num_txns": len(rv["fee_list"]),
                         "sum_amount": sum(rv["amount_list"]),
                         "sum_fee": sum(rv["fee_list"]),
-                        "sum_weight": sum(rv["weight_list"]),
+                        "sum_weight": sum(rv.get("weight_list", [])),
                     }
                 return rv["tx_hash_list"][0]
 
@@ -1011,7 +1011,7 @@ class XMRInterface(CoinInterface):
                     "num_txns": 1,
                     "sum_amount": rv["amount"],
                     "sum_fee": rv["fee"],
-                    "sum_weight": rv["weight"],
+                    "sum_weight": rv.get("weight", 0),
                 }
             return rv["tx_hash"]
 

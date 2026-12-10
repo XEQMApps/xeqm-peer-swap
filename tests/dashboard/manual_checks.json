@@ -1,0 +1,18 @@
+[
+ {"area": "Setup", "check": "Download the xeqm-core v1.1.4 release (ubuntu-22.04 x86_64) through the prepare module", "status": "passed", "date": "2026-12-10", "notes": "Hash matched the pinned SHA256; xeqm-d and xeqm-rpc extracted and run."},
+ {"area": "Setup", "check": "A tampered release file is rejected", "status": "passed", "date": "2026-12-10", "notes": ""},
+ {"area": "Setup", "check": "Release builds for macOS, Windows and Linux aarch64", "status": "not_tested", "date": "", "notes": "Hashes are pinned from the GitHub release but the downloads were not run."},
+ {"area": "Node", "check": "xeqm-d and xeqm-rpc start from the config files BasicSwap writes (mainnet)", "status": "passed", "date": "2026-12-10", "notes": "Found and fixed: xeqm-d rejects prune-blockchain in its config."},
+ {"area": "Node", "check": "Regtest node for automated swap tests", "status": "blocked", "date": "2026-12-10", "notes": "xeqm-d exits in fakechain mode (L2 tracker stub) and has no generateblocks RPC. Needs xeqm-core changes."},
+ {"area": "RPC", "check": "Basic auth to the daemon and wallet RPC", "status": "passed", "date": "2026-12-10", "notes": ""},
+ {"area": "RPC", "check": "Fee estimate parsing on mainnet", "status": "passed", "date": "2026-12-10", "notes": "137 per byte + 5,000,000 per output; lock tx fee about 0.0102 XEQM."},
+ {"area": "RPC", "check": "Depth and height of a mined tx (get_transactions without in_pool)", "status": "passed", "date": "2026-12-10", "notes": ""},
+ {"area": "RPC", "check": "A rejected broadcast raises a clean error", "status": "passed", "date": "2026-12-10", "notes": "Only the 'daemon busy' path was hit, the node was syncing."},
+ {"area": "Wallet", "check": "Wallet from keys: xeqm-rpc address equals the address BasicSwap computes", "status": "passed", "date": "2026-12-10", "notes": "Confirms the mainnet address prefix and key byte order."},
+ {"area": "Wallet", "check": "Subaddress and watch-only swap lock wallet", "status": "passed", "date": "2026-12-10", "notes": ""},
+ {"area": "Wallet", "check": "findTxB refuses to report a lock missing while syncing", "status": "passed", "date": "2026-12-10", "notes": ""},
+ {"area": "Swap", "check": "Full swap with real coins: XEQM lock, redeem by the other side", "status": "not_tested", "date": "", "notes": "Needs funded XEQM wallets."},
+ {"area": "Swap", "check": "Refund path: spend the XEQM lock back", "status": "not_tested", "date": "", "notes": "Needs funded XEQM wallets."},
+ {"area": "Wallet", "check": "Withdraw and sweep all from the BasicSwap XEQM wallet", "status": "not_tested", "date": "", "notes": "Needs funds."},
+ {"area": "Network", "check": "XEQM daemon p2p over Tor", "status": "not_supported", "date": "", "notes": "xeqm-d has no proxy option; the wallet RPC still uses the proxy."}
+]

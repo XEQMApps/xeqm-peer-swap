@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BasicSwap test dashboard</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --series-1: #257de0;
+  --good: #0aac23;
+  --good-text: #006c10;
+  --critical: #dc3c3d;
+  --serious: #f18a59;
+  --warning: #fbb315;
+  --muted: #8a8a8a;
+  --chip: #efefef;
+  --focus: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.10);
+    --series-1: #338ced;
+    --good-text: #53c556;
+    --muted: #9c9c9c;
+    --chip: #2a2a2a;
+    --focus: #338ced;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface-1: #191919;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.10);
+  --series-1: #338ced;
+  --good-text: #53c556;
+  --muted: #9c9c9c;
+  --chip: #2a2a2a;
+  --focus: #338ced;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root {
+  min-height: 100vh; background: var(--page); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 64px; }
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 4px; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+h3 { font-size: 14px; margin: 0 0 8px; }
+.sub { color: var(--text-secondary); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; }
+nav.toc a, button, select, input {
+  font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; text-decoration: none;
+}
+button { cursor: pointer; }
+nav.toc a:hover, button:hover { border-color: var(--axis); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.theme-btn { margin-left: auto; }
+section.card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 20px; margin-bottom: 18px;
+}
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tile { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+.tile .value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .note { color: var(--text-secondary); font-size: 12px; }
+.glyph { display: inline-block; width: 1.1em; text-align: center; font-weight: 700; }
+.s-passed .glyph, .s-passed.glyph { color: var(--good-text); }
+.s-failed .glyph, .s-failed.glyph { color: var(--critical); }
+.s-error .glyph, .s-error.glyph, .s-collect_error .glyph, .s-blocked .glyph { color: var(--serious); }
+.s-skipped .glyph, .s-notrun .glyph, .s-not_tested .glyph, .s-not_supported .glyph,
+.s-skipped.glyph, .s-notrun.glyph { color: var(--muted); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font: 12px system-ui, sans-serif; fill: var(--text-secondary); }
+.chart text.val { fill: var(--text-primary); font-variant-numeric: tabular-nums; }
+.tooltip {
+  position: absolute; pointer-events: none; z-index: 5; min-width: 160px;
+  background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.15);
+  display: none; white-space: nowrap;
+}
+.tooltip b { display: block; margin-bottom: 2px; }
+.tooltip .row { display: flex; justify-content: space-between; gap: 14px; }
+.tooltip .row span:last-child { font-variant-numeric: tabular-nums; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.chip { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--chip); color: var(--text-secondary); white-space: nowrap; }
+.chip.ours { color: var(--text-primary); border: 1px solid var(--series-1); background: transparent; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.counts { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.counts span { margin-right: 8px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.filters input[type=search] { min-width: 240px; flex: 1; }
+details.file { border-top: 1px solid var(--grid); }
+details.file > summary {
+  list-style: none; cursor: pointer; padding: 8px 4px; display: grid;
+  grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center;
+}
+details.file > summary::-webkit-details-marker { display: none; }
+details.file > summary .name::before { content: "▸"; display: inline-block; width: 1em; color: var(--text-secondary); }
+details.file[open] > summary .name::before { content: "▾"; }
+details.file > summary:hover { background: var(--page); }
+.file-meta { color: var(--text-secondary); font-size: 12px; padding-left: 1em; }
+.tests { padding: 0 4px 10px 1em; }
+.hist { letter-spacing: 1px; white-space: nowrap; }
+pre.msg {
+  margin: 6px 0 0; padding: 8px; background: var(--page); border-radius: 6px; max-height: 280px; overflow: auto;
+  white-space: pre-wrap; word-break: break-word; font-size: 12px;
+}
+.empty { color: var(--text-secondary); padding: 10px 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--text-secondary); font-size: 12px; margin: 6px 0 0; }
+.cmd { background: var(--page); border-radius: 6px; padding: 2px 6px; }
+details.table-view { margin-top: 10px; }
+details.area { border-top: 1px solid var(--grid); padding: 8px 0; }
+details.area > summary { cursor: pointer; }
+details.area[open] > summary { margin-bottom: 8px; }
+details.table-view summary { cursor: pointer; color: var(--text-secondary); font-size: 12px; }
+.area-files td:first-child { width: 34%; }
+@media (forced-colors: active) {
+  .chart rect.bar, .chart path.bar { fill: CanvasText; }
+}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header class="top">
+    <h1>BasicSwap test dashboard</h1>
+    <span class="sub" id="generated"></span>
+    <button class="theme-btn" id="theme-btn" type="button" aria-label="Toggle light or dark theme">Theme</button>
+  </header>
+  <div class="sub" id="latest-line"></div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#scope">Scope</a>
+    <a href="#trend">Trend</a>
+    <a href="#xeqm">XEQM checks</a>
+    <a href="#explorer">All tests</a>
+  </nav>
+
+  <section class="card" id="overview">
+    <div class="card-head">
+      <h2>Latest run</h2>
+      <span class="sub">Rerun: <span class="cmd mono">.venv/bin/python tests/dashboard/run_tests.py</span></span>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="card" id="scope">
+    <div class="card-head">
+      <div>
+        <h2>Scope of the test suite</h2>
+        <div class="sub" id="scope-sub"></div>
+      </div>
+    </div>
+    <div class="tiles" id="scope-tiles" style="margin-bottom:16px"></div>
+    <h3>Tests per area</h3>
+    <div class="chart" id="area-chart"></div>
+    <details class="table-view"><summary>Show as table</summary><div id="area-table"></div></details>
+    <div id="area-sections" style="margin-top:18px"></div>
+  </section>
+
+  <section class="card" id="trend">
+    <div class="card-head">
+      <h2>Trend across runs</h2>
+      <span class="sub" id="trend-sub"></span>
+    </div>
+    <div class="charts">
+      <div><h3>Passed per run</h3><div class="chart" id="chart-passed"></div></div>
+      <div><h3>Failed + errors per run</h3><div class="chart" id="chart-failed"></div></div>
+    </div>
+    <details class="table-view"><summary>Show runs as table</summary><div id="runs-table"></div></details>
+  </section>
+
+  <section class="card" id="xeqm">
+    <div class="card-head">
+      <div>
+        <h2>XEQM live and manual checks</h2>
+        <div class="sub">Checks that need a real node or funds, kept in <span class="mono">tests/dashboard/manual_checks.json</span>.</div>
+      </div>
+      <div class="counts" id="checks-counts"></div>
+    </div>
+    <div id="checks-table"></div>
+  </section>
+
+  <section class="card" id="explorer">
+    <div class="card-head">
+      <h2>All tests</h2>
+      <span class="sub" id="explorer-sub"></span>
+    </div>
+    <div class="filters" role="search">
+      <input type="search" id="f-search" placeholder="Search tests, files or messages" aria-label="Search tests">
+      <select id="f-status" aria-label="Filter by last result">
+        <option value="">Any result</option>
+        <option value="failed">Failed or error</option>
+        <option value="passed">Passed</option>
+        <option value="skipped">Skipped</option>
+        <option value="notrun">Not run yet</option>
+      </select>
+      <select id="f-type" aria-label="Filter by type">
+        <option value="">Unit and integration</option>
+        <option value="unit">Unit (no daemons)</option>
+        <option value="integration">Integration (needs daemons)</option>
+      </select>
+      <select id="f-origin" aria-label="Filter by author">
+        <option value="">Any author</option>
+        <option value="upstream">BasicSwap</option>
+        <option value="ours">XEQM work</option>
+      </select>
+      <select id="f-area" aria-label="Filter by area"><option value="">All areas</option></select>
+    </div>
+    <div class="legend" id="status-legend"></div>
+    <div id="file-list" style="margin-top:8px"></div>
+  </section>
+</div>
+<div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
+</div>
+
+<script id="dashboard-data" type="application/json">__DASHBOARD_DATA__</script>
+<script>
+(function () {
+  "use strict";
+  const D = JSON.parse(document.getElementById("dashboard-data").textContent);
+  const SVGNS = "http://www.w3.org/2000/svg";
+
+  const STATUS = {
+    passed: ["✓", "Passed"],
+    failed: ["✗", "Failed"],
+    error: ["!", "Error"],
+    skipped: ["–", "Skipped"],
+    notrun: ["○", "Not run"],
+    collect_error: ["⚠", "Can't collect here"],
+    not_tested: ["○", "Not tested"],
+    blocked: ["⊘", "Blocked"],
+    not_supported: ["⊘", "Not supported"],
+  };
+
+  // ---------- helpers ----------
+  function el(tag, attrs, children) {
+    const e = document.createElement(tag);
+    for (const k in attrs || {}) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k === "cls") e.className = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    }
+    for (const c of [].concat(children || [])) {
+      if (c == null) continue;
+      e.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+    return e;
+  }
+  function svg(tag, attrs) {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function status(s, withLabel) {
+    const [g, label] = STATUS[s] || ["?", s];
+    const span = el("span", { cls: "s-" + s, title: label },
+      [el("span", { cls: "glyph", "aria-hidden": "true", text: g })]);
+    span.appendChild(document.createTextNode(withLabel === false ? "" : " " + label));
+    if (withLabel === false) span.setAttribute("aria-label", label);
+    return span;
+  }
+  const nf = new Intl.NumberFormat();
+  function fmtNum(n) { return nf.format(n); }
+  function fmtDur(s) {
+    if (s == null) return "";
+    if (s < 1) return Math.round(s * 1000) + " ms";
+    if (s < 60) return s.toFixed(1) + " s";
+    const m = Math.floor(s / 60);
+    return m + " min " + Math.round(s - m * 60) + " s";
+  }
+  function fmtDate(iso, short) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    return short
+      ? d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " +
+        d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
+      : d.toLocaleString();
+  }
+  function plural(n, w) { return fmtNum(n) + " " + w + (n === 1 ? "" : "s"); }
+
+  // ---------- derived data ----------
+  const runs = D.runs || [];
+  const latestRun = runs.length ? runs[runs.length - 1] : null;
+  const upstream = new Set(D.upstream_files || []);
+  const scopeFiles = (D.scope && D.scope.files) || {};
+  const areas = ((D.scope && D.scope.areas) || []).slice();
+
+  // Last recorded result and recent history for each test
+  const last = {};
+  const hist = {};
+  for (const run of runs) {
+    if (!run.results) continue;
+    for (const id in run.results) {
+      const [st, t, msg] = run.results[id];
+      last[id] = { status: st, time: t, msg: msg, when: run.started };
+      (hist[id] = hist[id] || []).push(st);
+    }
+  }
+
+  const files = {};
+  function fileEntry(path, category) {
+    if (!files[path]) {
+      const sc = scopeFiles[path] || ["Other", ""];
+      if (!areas.includes(sc[0])) areas.push(sc[0]);
+      files[path] = {
+        path: path, area: sc[0], desc: sc[1], category: category,
+        origin: upstream.has(path) ? "upstream" : "ours", tests: [], error: null,
+      };
+    }
+    return files[path];
+  }
+  for (const t of D.inventory) {
+    const f = fileEntry(t.file, t.category);
+    const r = last[t.id];
+    f.tests.push({
+      id: t.id, name: t.id.slice(t.file.length + 2),
+      status: r ? r.status : "notrun", time: r ? r.time : null,
+      msg: r ? r.msg : "", when: r ? r.when : null, hist: (hist[t.id] || []).slice(-10),
+    });
+  }
+  for (const e of D.collection_errors || []) fileEntry(e.file, e.category).error = e.message || "Import failed";
+  for (const p in scopeFiles) {
+    if (!files[p]) fileEntry(p, p.includes("/extended/") || p.includes("/selenium/") ? "integration" : "unit");
+  }
+  const fileList = Object.values(files);
+
+  function counts(tests) {
+    const c = { passed: 0, failed: 0, error: 0, skipped: 0, notrun: 0 };
+    for (const t of tests) c[t.status] = (c[t.status] || 0) + 1;
+    return c;
+  }
+  function countsLine(c) {
+    const out = el("span", { cls: "counts" });
+    for (const s of ["passed", "failed", "error", "skipped", "notrun"]) {
+      if (!c[s]) continue;
+      const sp = status(s, false);
+      sp.appendChild(document.createTextNode(fmtNum(c[s])));
+      sp.title = STATUS[s][1] + ": " + c[s];
+      out.appendChild(sp);
+    }
+    return out;
+  }
+
+  // ---------- header ----------
+  document.getElementById("generated").textContent = "Page built " + fmtDate(D.generated);
+  if (latestRun) {
+    document.getElementById("latest-line").textContent =
+      "Latest run " + fmtDate(latestRun.started) + " · suite: " + latestRun.suite +
+      " · commit " + (latestRun.commit || "?") + (latestRun.dirty ? " + uncommitted changes" : "") +
+      " · " + fmtDur(latestRun.duration);
+  } else {
+    document.getElementById("latest-line").textContent = "No runs recorded yet.";
+  }
+
+  // ---------- theme toggle ----------
+  const root = document.documentElement;
+  const saved = localStorage.getItem("bsx-dash-theme");
+  if (saved) root.setAttribute("data-theme", saved);
+  document.getElementById("theme-btn").addEventListener("click", () => {
+    const dark = root.getAttribute("data-theme")
+      ? root.getAttribute("data-theme") === "dark"
+      : matchMedia("(prefers-color-scheme: dark)").matches;
+    const next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    localStorage.setItem("bsx-dash-theme", next);
+  });
+
+  // ---------- tiles ----------
+  function tile(label, value, note, st) {
+    const lab = el("div", { cls: "label" + (st ? " s-" + st : "") });
+    if (st) lab.appendChild(el("span", { cls: "glyph", "aria-hidden": "true", text: STATUS[st][0] }));
+    lab.appendChild(document.createTextNode(label));
+    return el("div", { cls: "tile" }, [lab, el("div", { cls: "value", text: value }), note ? el("div", { cls: "note", text: note }) : null]);
+  }
+  const tiles = document.getElementById("tiles");
+  if (latestRun) {
+    const t = latestRun.totals;
+    tiles.append(
+      tile("Passed", fmtNum(t.passed), null, "passed"),
+      tile("Failed", fmtNum(t.failed), null, "failed"),
+      tile("Errors", fmtNum(t.error), null, "error"),
+      tile("Skipped", fmtNum(t.skipped), null, "skipped"),
+      tile("Duration", fmtDur(latestRun.duration), "suite: " + latestRun.suite),
+    );
+  } else {
+    tiles.append(el("div", { cls: "empty", text: "Run the tests to fill this in." }));
+  }
+  const withResult = D.inventory.filter((t) => last[t.id]).length;
+  tiles.append(tile("Tests with a result", fmtNum(withResult) + " / " + fmtNum(D.inventory.length), "across the last recorded runs"));
+
+  // ---------- tooltip ----------
+  const tip = document.getElementById("tooltip");
+  function showTip(evt, title, rows) {
+    tip.replaceChildren(el("b", { text: title }));
+    for (const [k, v] of rows) tip.appendChild(el("div", { cls: "row" }, [el("span", { text: k }), el("span", { text: v })]));
+    tip.style.display = "block";
+    const host = tip.offsetParent.getBoundingClientRect();
+    let x = evt.clientX - host.left + 14;
+    let y = evt.clientY - host.top + 14;
+    const w = tip.offsetWidth;
+    if (evt.clientX + w + 24 > window.innerWidth) x = evt.clientX - host.left - w - 14;
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  }
+  function hideTip() { tip.style.display = "none"; }
+
+  // Rounded data end, square at the baseline
+  function barPath(x, y, w, h, horizontal) {
+    const r = Math.min(4, (horizontal ? h : w) / 2, horizontal ? w : h);
+    if (horizontal) {
+      return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
+    }
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  }
+  function niceMax(v) {
+    if (v <= 5) return Math.max(v, 1);
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
+    return v;
+  }
+
+  // ---------- vertical bars: one series per chart ----------
+  function columnChart(host, values, color, tipFor, emptyText) {
+    host.replaceChildren();
+    if (!values.length) { host.appendChild(el("div", { cls: "empty", text: emptyText })); return; }
+    const W = 520, H = 200, L = 40, R = 8, T = 10, B = 26;
+    const pw = W - L - R, ph = H - T - B;
+    const max = niceMax(Math.max(...values));
+    const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+    const ticks = Number.isInteger(max / 2) ? [0, max / 2, max] : [0, max];
+    for (const v of ticks) {
+      const y = T + ph - (v / max) * ph;
+      s.appendChild(svg("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+      const lbl = svg("text", { x: L - 6, y: y + 4, "text-anchor": "end" });
+      lbl.textContent = fmtNum(Math.round(v));
+      s.appendChild(lbl);
+    }
+    const step = pw / Math.max(values.length, 6);
+    const bw = Math.max(2, Math.min(step - 2, 36));
+    values.forEach((v, i) => {
+      const x = L + i * step + (step - bw) / 2;
+      const h = (v / max) * ph;
+      if (h > 0) s.appendChild(svg("path", { class: "bar", d: barPath(x, T + ph - h, bw, h), fill: color }));
+      const hit = svg("rect", { x: L + i * step, y: T, width: step, height: ph, fill: "transparent", tabindex: 0 });
+      const [title, rows] = tipFor(i);
+      hit.setAttribute("aria-label", title + ": " + rows.map((r) => r.join(" ")).join(", "));
+      hit.addEventListener("mousemove", (e) => showTip(e, title, rows));
+      hit.addEventListener("mouseleave", hideTip);
+      hit.addEventListener("focus", () => {
+        const b = hit.getBoundingClientRect();
+        showTip({ clientX: b.left + b.width / 2, clientY: b.top + 20 }, title, rows);
+      });
+      hit.addEventListener("blur", hideTip);
+      s.appendChild(hit);
+    });
+    // Label the last bar so the current value reads without hovering
+    const li = values.length - 1;
+    const lv = svg("text", { class: "val", x: L + li * step + step / 2, y: T + ph - (values[li] / max) * ph - 6, "text-anchor": "middle" });
+    lv.textContent = fmtNum(values[li]);
+    s.appendChild(lv);
+    const lastLbl = svg("text", { x: L + li * step + step / 2, y: H - 6, "text-anchor": "middle" });
+    lastLbl.textContent = "latest";
+    s.append(lastLbl);
+    if (values.length > 1) {
+      const first = svg("text", { x: L + step / 2, y: H - 6, "text-anchor": "middle" });
+      first.textContent = "oldest";
+      s.append(first);
+    }
+    host.appendChild(s);
+  }
+
+  // ---------- horizontal bars: tests per area ----------
+  function areaChart(host, rows) {
+    host.replaceChildren();
+    const W = 1100, rowH = 26, L = 250, R = 60, T = 4;
+    const H = T + rows.length * rowH + 4;
+    const max = Math.max(...rows.map((r) => r.tests), 1);
+    const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Tests per area" });
+    s.appendChild(svg("line", { x1: L, x2: L, y1: T, y2: H - 4, stroke: "var(--axis)", "stroke-width": 1 }));
+    rows.forEach((r, i) => {
+      const y = T + i * rowH;
+      const bh = rowH - 8;
+      const w = (r.tests / max) * (W - L - R);
+      const name = svg("text", { x: L - 8, y: y + bh / 2 + 8, "text-anchor": "end" });
+      name.textContent = r.area;
+      s.appendChild(name);
+      if (w > 0) s.appendChild(svg("path", { class: "bar", d: barPath(L, y + 4, w, bh, true), fill: "var(--series-1)" }));
+      const val = svg("text", { class: "val", x: L + w + 6, y: y + bh / 2 + 8 });
+      val.textContent = fmtNum(r.tests);
+      s.appendChild(val);
+      const hit = svg("rect", { x: 0, y: y, width: W, height: rowH, fill: "transparent", tabindex: 0 });
+      const rowsTip = [["Tests", fmtNum(r.tests)], ["Unit", fmtNum(r.unit)], ["Need daemons", fmtNum(r.integration)], ["Files", fmtNum(r.files)]];
+      hit.setAttribute("aria-label", r.area + ": " + r.tests + " tests in " + r.files + " files");
+      hit.addEventListener("mousemove", (e) => showTip(e, r.area, rowsTip));
+      hit.addEventListener("mouseleave", hideTip);
+      hit.addEventListener("click", () => {
+        const sec = document.getElementById("area-" + slug(r.area));
+        sec.open = true;
+        sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      s.appendChild(hit);
+    });
+    host.appendChild(s);
+  }
+  function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+
+  // ---------- scope ----------
+  (function renderScope() {
+    const total = D.inventory.length;
+    const unit = D.inventory.filter((t) => t.category === "unit").length;
+    const ours = fileList.filter((f) => f.origin === "ours");
+    const oursTests = ours.reduce((n, f) => n + f.tests.length, 0);
+    const errs = fileList.filter((f) => f.error);
+    document.getElementById("scope-sub").textContent =
+      plural(fileList.length, "test file") + " · " + plural(total, "test") +
+      ". Click an area bar, or open an area below, to see its files.";
+    document.getElementById("scope-tiles").append(
+      tile("Written by BasicSwap", fmtNum(total - oursTests), plural(fileList.length - ours.length, "file")),
+      tile("Added for XEQM", fmtNum(oursTests), plural(ours.length, "file")),
+      tile("Unit tests", fmtNum(unit), "run without coin daemons"),
+      tile("Integration tests", fmtNum(total - unit), "need regtest coin daemons"),
+      tile("Files not collectable here", fmtNum(errs.length), errs.length ? "missing Selenium or env settings" : "", errs.length ? "collect_error" : null),
+    );
+
+    const rows = areas.map((a) => {
+      const fs = fileList.filter((f) => f.area === a);
+      const ts = fs.flatMap((f) => f.tests);
+      return { area: a, files: fs.length, tests: ts.length,
+        unit: ts.filter((t) => fs.find((f) => f.path === t.id.split("::")[0]).category === "unit").length,
+        integration: 0, fs: fs };
+    }).filter((r) => r.files);
+    rows.forEach((r) => { r.integration = r.tests - r.unit; });
+    rows.sort((a, b) => b.tests - a.tests);
+    areaChart(document.getElementById("area-chart"), rows);
+
+    const tbl = el("table", {}, [el("thead", {}, el("tr", {}, [
+      el("th", { text: "Area" }), el("th", { cls: "num", text: "Files" }), el("th", { cls: "num", text: "Tests" }),
+      el("th", { cls: "num", text: "Unit" }), el("th", { cls: "num", text: "Need daemons" })]))]);
+    const tb = el("tbody");
+    for (const r of rows) tb.appendChild(el("tr", {}, [el("td", { text: r.area }), el("td", { cls: "num", text: fmtNum(r.files) }),
+      el("td", { cls: "num", text: fmtNum(r.tests) }), el("td", { cls: "num", text: fmtNum(r.unit) }), el("td", { cls: "num", text: fmtNum(r.integration) })]));
+    tbl.appendChild(tb);
+    document.getElementById("area-table").appendChild(tbl);
+
+    const host = document.getElementById("area-sections");
+    for (const r of rows) {
+      const t = el("table", { cls: "area-files" }, el("thead", {}, el("tr", {}, [
+        el("th", { text: "File" }), el("th", { text: "What it covers" }), el("th", { text: "Type" }),
+        el("th", { cls: "num", text: "Tests" }), el("th", { text: "Last results" })])));
+      const body = el("tbody");
+      for (const f of r.fs.sort((a, b) => a.path.localeCompare(b.path))) {
+        const nameCell = el("td", {}, [el("span", { cls: "mono", text: f.path.replace("tests/basicswap/", "") }), " ",
+          f.origin === "ours" ? el("span", { cls: "chip ours", text: "XEQM work" }) : null]);
+        const res = f.error ? status("collect_error") : countsLine(counts(f.tests));
+        if (f.error) res.title = f.error;
+        body.appendChild(el("tr", {}, [nameCell, el("td", { text: f.desc }),
+          el("td", {}, el("span", { cls: "chip", text: f.category === "unit" ? "Unit" : "Needs daemons" })),
+          el("td", { cls: "num", text: fmtNum(f.tests.length) }), el("td", {}, res)]));
+      }
+      t.appendChild(body);
+      host.appendChild(el("details", { id: "area-" + slug(r.area), cls: "area" }, [
+        el("summary", {}, [el("b", { text: r.area }), el("span", { cls: "sub", text: " · " + plural(r.files, "file") + " · " + plural(r.tests, "test") })]), t]));
+    }
+  })();
+
+  // ---------- trend ----------
+  (function renderTrend() {
+    const recent = runs.slice(-30);
+    document.getElementById("trend-sub").textContent = recent.length
+      ? "Last " + plural(recent.length, "run") + (recent.length < 2 ? ". Run again to build a trend." : "")
+      : "";
+    const tipFor = (i) => {
+      const r = recent[i];
+      return [fmtDate(r.started, true), [["Suite", r.suite], ["Passed", fmtNum(r.totals.passed)],
+        ["Failed", fmtNum(r.totals.failed)], ["Errors", fmtNum(r.totals.error)], ["Skipped", fmtNum(r.totals.skipped)],
+        ["Duration", fmtDur(r.duration)], ["Commit", (r.commit || "?") + (r.dirty ? "+" : "")]]];
+    };
+    columnChart(document.getElementById("chart-passed"), recent.map((r) => r.totals.passed), "var(--good)", tipFor, "No runs yet.");
+    columnChart(document.getElementById("chart-failed"), recent.map((r) => r.totals.failed + r.totals.error), "var(--critical)", tipFor, "No runs yet.");
+
+    const t = el("table", {}, el("thead", {}, el("tr", {}, ["Started", "Suite", "Passed", "Failed", "Errors", "Skipped", "Duration", "Commit"].map(
+      (h, i) => el("th", { cls: i >= 2 && i <= 5 ? "num" : "", text: h })))));
+    const b = el("tbody");
+    for (const r of runs.slice().reverse()) {
+      b.appendChild(el("tr", {}, [el("td", { text: fmtDate(r.started, true) }), el("td", { text: r.suite }),
+        el("td", { cls: "num", text: fmtNum(r.totals.passed) }), el("td", { cls: "num", text: fmtNum(r.totals.failed) }),
+        el("td", { cls: "num", text: fmtNum(r.totals.error) }), el("td", { cls: "num", text: fmtNum(r.totals.skipped) }),
+        el("td", { text: fmtDur(r.duration) }), el("td", { cls: "mono", text: (r.commit || "?") + (r.dirty ? " +changes" : "") })]));
+    }
+    t.appendChild(b);
+    document.getElementById("runs-table").appendChild(runs.length ? t : el("div", { cls: "empty", text: "No runs yet." }));
+  })();
+
+  // ---------- XEQM checks ----------
+  (function renderChecks() {
+    const checks = D.checks || [];
+    const c = {};
+    for (const k of checks) c[k.status] = (c[k.status] || 0) + 1;
+    const cc = document.getElementById("checks-counts");
+    for (const s of ["passed", "failed", "not_tested", "blocked", "not_supported"]) {
+      if (!c[s]) continue;
+      const sp = status(s);
+      sp.appendChild(document.createTextNode(": " + c[s]));
+      sp.style.marginLeft = "12px";
+      cc.appendChild(sp);
+    }
+    const t = el("table", {}, el("thead", {}, el("tr", {}, ["Area", "Check", "Status", "Date", "Notes"].map((h) => el("th", { text: h })))));
+    const b = el("tbody");
+    for (const k of checks) b.appendChild(el("tr", {}, [el("td", { text: k.area }), el("td", { text: k.check }),
+      el("td", { style: "white-space:nowrap" }, status(k.status)), el("td", { text: k.date, style: "white-space:nowrap" }), el("td", { cls: "sub", text: k.notes })]));
+    t.appendChild(b);
+    document.getElementById("checks-table").appendChild(checks.length ? t : el("div", { cls: "empty", text: "No checks listed." }));
+  })();
+
+  // ---------- explorer ----------
+  const legend = document.getElementById("status-legend");
+  for (const s of ["passed", "failed", "error", "skipped", "notrun"]) legend.appendChild(status(s));
+  legend.appendChild(el("span", { text: "History reads oldest → newest." }));
+  const fArea = document.getElementById("f-area");
+  for (const a of areas) fArea.appendChild(el("option", { value: a, text: a }));
+
+  function testRow(t) {
+    const cells = [
+      el("td", { style: "white-space:nowrap" }, status(t.status)),
+      el("td", {}, [el("div", { cls: "mono", text: t.name })]),
+      el("td", { cls: "num", text: t.time != null ? fmtDur(t.time) : "" }),
+      el("td", { cls: "hist mono" }, t.hist.map((h) => status(h, false))),
+      el("td", { cls: "sub", text: t.when ? fmtDate(t.when, true) : "" }),
+    ];
+    if (t.msg) {
+      const d = el("details", {}, [el("summary", { cls: "sub", text: t.status === "skipped" ? "Reason" : "Message" }), el("pre", { cls: "msg", text: t.msg })]);
+      cells[1].appendChild(d);
+      if (t.status === "failed" || t.status === "error") d.open = true;
+    }
+    return el("tr", {}, cells);
+  }
+
+  function renderExplorer() {
+    const q = document.getElementById("f-search").value.trim().toLowerCase();
+    const fs = document.getElementById("f-status").value;
+    const ft = document.getElementById("f-type").value;
+    const fo = document.getElementById("f-origin").value;
+    const fa = fArea.value;
+    const host = document.getElementById("file-list");
+    host.replaceChildren();
+    let shownTests = 0, shownFiles = 0;
+    const sorted = fileList.slice().sort((a, b) => {
+      const fa_ = counts(a.tests), fb_ = counts(b.tests);
+      // Failing files first, files that can't be collected here last
+      const rank = (f, c) => (c.failed + c.error > 0 ? 0 : f.error ? 2 : 1);
+      return rank(a, fa_) - rank(b, fb_) || a.path.localeCompare(b.path);
+    });
+    for (const f of sorted) {
+      if (ft && f.category !== ft) continue;
+      if (fo && f.origin !== fo) continue;
+      if (fa && f.area !== fa) continue;
+      const fileHit = !q || f.path.toLowerCase().includes(q) || f.desc.toLowerCase().includes(q);
+      const tests = f.tests.filter((t) => {
+        if (fs === "failed" && t.status !== "failed" && t.status !== "error") return false;
+        if (fs && fs !== "failed" && t.status !== fs) return false;
+        return fileHit || t.name.toLowerCase().includes(q) || (t.msg && t.msg.toLowerCase().includes(q));
+      });
+      const showErrorOnly = f.error && !fs && fileHit;
+      if (!tests.length && !showErrorOnly) continue;
+      shownFiles++; shownTests += tests.length;
+      const c = counts(f.tests);
+      const right = f.error ? status("collect_error") : countsLine(c);
+      const summary = el("summary", {}, [
+        el("div", {}, [el("span", { cls: "name mono", text: f.path.replace("tests/basicswap/", "") }), " ",
+          el("span", { cls: "chip", text: f.category === "unit" ? "Unit" : "Needs daemons" }), " ",
+          f.origin === "ours" ? el("span", { cls: "chip ours", text: "XEQM work" }) : null,
+          el("div", { cls: "file-meta", text: f.area + (f.desc ? " · " + f.desc : "") })]),
+        right]);
+      const d = el("details", { cls: "file" }, summary);
+      let rendered = false;
+      const renderBody = () => {
+        if (rendered) return;
+        rendered = true;
+        const body = el("div", { cls: "tests" });
+        if (f.error) body.appendChild(el("pre", { cls: "msg", text: "Could not be collected here: " + f.error }));
+        if (tests.length) {
+          const t = el("table", {}, el("thead", {}, el("tr", {}, [el("th", { text: "Last result" }), el("th", { text: "Test" }),
+            el("th", { cls: "num", text: "Time" }), el("th", { text: "History" }), el("th", { text: "When" })])));
+          const b = el("tbody");
+          for (const tt of tests) b.appendChild(testRow(tt));
+          t.appendChild(b);
+          body.appendChild(t);
+        }
+        d.appendChild(body);
+      };
+      d.addEventListener("toggle", () => { if (d.open) renderBody(); });
+      if (c.failed + c.error > 0 || (q && tests.length && tests.length <= 20) || fs === "failed") { d.open = true; renderBody(); }
+      host.appendChild(d);
+    }
+    if (!shownFiles) host.appendChild(el("div", { cls: "empty", text: "No tests match these filters." }));
+    document.getElementById("explorer-sub").textContent = plural(shownTests, "test") + " in " + plural(shownFiles, "file");
+  }
+  for (const id of ["f-search", "f-status", "f-type", "f-origin"]) document.getElementById(id).addEventListener("input", renderExplorer);
+  fArea.addEventListener("input", renderExplorer);
+  renderExplorer();
+})();
+</script>
+</body>
+</html>

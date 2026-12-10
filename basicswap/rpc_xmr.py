@@ -5,6 +5,7 @@ import json
 import socks
 import time
 import urllib
+import base64
 import hashlib
 from xmlrpc.client import (
     Fault,
@@ -154,9 +155,16 @@ class JsonrpcDigest:
                 resp_headers = resp.getheaders()
                 _ = resp.read()
 
+                # Oxen derived daemons (XEQM) only accept Basic auth
+                use_basic: bool = any(
+                    h[0].lower() == "www-authenticate"
+                    and h[1].strip().lower().startswith("basic")
+                    for h in resp_headers
+                )
+
                 realm = ""
                 nonce = ""
-                for h in resp_headers:
+                for h in resp_headers if not use_basic else []:
                     if h[0] != "WWW-authenticate":
                         continue
                     fields = h[1].split(",")
@@ -170,6 +178,12 @@ class JsonrpcDigest:
                             nonce = value.strip('"')
                     if realm != "" and nonce != "":
                         break
+
+                if use_basic:
+                    header_value = "Basic " + base64.b64encode(
+                        f"{username}:{password}".encode("utf-8")
+                    ).decode("ascii")
+                    return self._retryWithAuth(connection, request_body, header_value)
 
                 if realm == "" or nonce == "":
                     raise ValueError("Authenticate header not found.")
@@ -197,22 +211,7 @@ class JsonrpcDigest:
                 ).hexdigest()
 
                 header_value = f'Digest username="{username}", realm="{realm}", nonce="{nonce}", uri="{path}", response="{respdig}", algorithm="MD5-sess", qop="auth", nc={ncvalue}, cnonce="{cnonce}"'
-                headers = self.__transport._extra_headers[:]
-                headers.append(("Authorization", header_value))
-
-                connection.putrequest("POST", self.__handler)
-                headers.append(("Content-Type", "application/json"))
-                headers.append(("Connection", "keep-alive"))
-                self.__transport.send_headers(connection, headers)
-                self.__transport.send_content(
-                    connection,
-                    (
-                        json.dumps(request_body, default=jsonDecimal).encode("utf-8")
-                        if request_body
-                        else ""
-                    ),
-                )
-                resp = connection.getresponse()
+                return self._retryWithAuth(connection, request_body, header_value)
 
             self.__request_id += 1
             return resp.read()
@@ -222,6 +221,26 @@ class JsonrpcDigest:
         except Exception:
             self.__transport.close()
             raise
+
+    def _retryWithAuth(self, connection, request_body, auth_header: str):
+        headers = self.__transport._extra_headers[:]
+        headers.append(("Authorization", auth_header))
+
+        connection.putrequest("POST", self.__handler)
+        headers.append(("Content-Type", "application/json"))
+        headers.append(("Connection", "keep-alive"))
+        self.__transport.send_headers(connection, headers)
+        self.__transport.send_content(
+            connection,
+            (
+                json.dumps(request_body, default=jsonDecimal).encode("utf-8")
+                if request_body
+                else ""
+            ),
+        )
+        resp = connection.getresponse()
+        self.__request_id += 1
+        return resp.read()
 
 
 def callrpc_xmr(
