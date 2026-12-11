@@ -275,6 +275,22 @@ def main():
         except Exception as e:
             say(f"Could not delete the local blockchain: {e}")
 
+    # BasicSwap's own Tor must be up before BasicSwap starts if this install
+    # uses it (e.g. just turned on in Settings -> Tor), and is stopped when off.
+    try:
+        with open(os.path.join(data_dir, "basicswap.json")) as fp:
+            use_tor = json.load(fp).get("use_tor", False)
+        tor_cmd = [job["python"], "-m", "basicswap.bin.tor_launcher", f"--datadir={data_dir}"]
+        if not use_tor:
+            tor_cmd.append("--stop")
+        tor = subprocess.run(
+            tor_cmd, cwd=job["cwd"], capture_output=True, text=True, timeout=240
+        )
+        for line in (tor.stdout + tor.stderr).splitlines():
+            say(line)
+    except Exception as e:
+        say(f"Tor check failed: {e}")
+
     if job.get("restart", True):
         setStatus("restarting", ok=ok, error=error)
         stopHolding()  # free the UI port for BasicSwap

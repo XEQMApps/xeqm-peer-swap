@@ -494,9 +494,14 @@ def launchJob(
 
 
 def _launchJob(swap_client, job: dict, restart: bool, wallet_password: str) -> None:
+    from basicswap.bin.tor_launcher import LOCAL_TOR_ENV
+
     data_dir = swap_client.data_dir
     paths = jobPaths(data_dir)
     job = dict(job)
+    # prepare writes Tor proxy settings into coin configs: point them at
+    # BasicSwap's own Tor instance (bin/tor_launcher.py).
+    job["env"] = {**LOCAL_TOR_ENV, **job.get("env", {})}
     job["data_dir"] = data_dir
     job["wait_pid"] = os.getpid()
     job["restart"] = bool(restart)

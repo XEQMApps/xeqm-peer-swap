@@ -12,6 +12,7 @@ from .page_about import getAboutContext, handleAboutForm, isAboutForm
 from .page_coins import (
     getCoinManagerContext,
     handleCoinManagerForm,
+    handleTorForm,
     isCoinManagerForm,
 )
 from .util import (
@@ -74,6 +75,11 @@ def page_settings(self, url_split, post_string):
         about_shutdown, about_check = handleAboutForm(
             swap_client, form_data, messages, err_messages
         )
+        form_data = None
+    tor_shutdown = False
+    if form_data and have_data_entry(form_data, "apply_tor"):
+        active_tab = "tor"
+        tor_shutdown = handleTorForm(swap_client, form_data, messages, err_messages)
         form_data = None
     if form_data:
         try:
@@ -237,12 +243,6 @@ def page_settings(self, url_split, post_string):
                 }
                 swap_client.editGeneralSettings(data)
                 messages.append("Notification settings applied.")
-            elif have_data_entry(form_data, "apply_tor"):
-                active_tab = "tor"
-                # TODO: Detect if running in docker
-                raise ValueError(
-                    "TODO: If running in docker see doc/tor.md to enable/disable tor."
-                )
             elif have_data_entry(form_data, "apply_network_nostr"):
                 active_tab = "networks"
                 relays_text = get_data_entry_or(form_data, "nostr_relays", "")
@@ -711,16 +711,11 @@ def page_settings(self, url_split, post_string):
         "check_updates_seconds": swap_client.check_updates_seconds,
     }
 
-    tor_control_password = (
-        ""
-        if swap_client.tor_control_password is None
-        else swap_client.tor_control_password
-    )
+    # The control password is never sent to the browser.
     tor_settings = {
         "use_tor": swap_client.use_tor_proxy,
         "proxy_host": swap_client.tor_proxy_host,
         "proxy_port": swap_client.tor_proxy_port,
-        "control_password": html.escape(tor_control_password),
         "control_port": swap_client.tor_control_port,
     }
 
@@ -758,9 +753,11 @@ def page_settings(self, url_split, post_string):
         ],
     }
 
-    coin_manager = getCoinManagerContext(swap_client, coin_manager_shutdown)
+    coin_manager = getCoinManagerContext(
+        swap_client, coin_manager_shutdown or tor_shutdown
+    )
     about = getAboutContext(swap_client, about_shutdown, about_check)
-    if coin_manager_shutdown or about_shutdown:
+    if coin_manager_shutdown or about_shutdown or tor_shutdown:
         # The coin manager helper waits for this process to exit.
         swap_client.stopRunning()
 

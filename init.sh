@@ -13,6 +13,8 @@
 #   --setup-port=N           Port for the one-time setup page (default: 12699)
 #   --skip-system-packages   Don't check/install OS packages
 #   --no-browser             Print URLs instead of opening a browser
+#   --no-tor                 First setup only: don't route BasicSwap through Tor
+#                            (Tor is on by default; change it later in Settings -> Tor)
 #   --prepare-arg=ARG        Extra basicswap-prepare argument for first setup (repeatable)
 #   -h, --help               Show this help
 
@@ -24,6 +26,7 @@ VENV="${BSX_VENV:-$REPO_DIR/.venv}"
 SETUP_PORT="${BSX_SETUP_PORT:-12699}"
 SKIP_SYSTEM=0
 OPEN_BROWSER=1
+USE_TOR=1
 PREPARE_ARGS=()
 MIN_PY_MINOR=11
 
@@ -40,6 +43,7 @@ for arg in "$@"; do
     --setup-port=*) SETUP_PORT="${arg#*=}" ;;
     --skip-system-packages) SKIP_SYSTEM=1 ;;
     --no-browser) OPEN_BROWSER=0 ;;
+    --no-tor) USE_TOR=0 ;;
     --prepare-arg=*) PREPARE_ARGS+=("--prepare-arg=${arg#*=}") ;;
     -h|--help) usage; exit 0 ;;
     *) die "Unknown option: $arg (see --help)" ;;
@@ -68,6 +72,7 @@ missing_tools() {
   for t in git gpg pkg-config gcc curl jq; do
     command -v "$t" >/dev/null 2>&1 || out+=("$t")
   done
+  [ "$USE_TOR" -eq 0 ] || command -v tor >/dev/null 2>&1 || out+=(tor)
   python_ok || out+=("python3>=3.$MIN_PY_MINOR")
   python_ok && ! python_dev_ok && out+=("python3-venv/dev")
   echo "${out[*]:-}"
@@ -105,6 +110,7 @@ install_system_packages() {
   else
     die "Unknown package manager. Install these yourself and re-run: $missing"
   fi
+  [ "$USE_TOR" -eq 0 ] || pkgs+=(tor)  # same package name on all four
   for p in "${pkgs[@]}"; do
     pkg_installed "$pm" "$p" || new_pkgs+=("$p")
   done
@@ -175,6 +181,7 @@ if [ ! -f "$DATADIR/basicswap.json" ]; then
   say "No BasicSwap install in $DATADIR, starting first-time setup."
   setup_args=(--datadir="$DATADIR" --port="$SETUP_PORT")
   [ "$OPEN_BROWSER" -eq 1 ] || setup_args+=(--no-browser)
+  [ "$USE_TOR" -eq 1 ] || setup_args+=(--no-tor)
   cd "$REPO_DIR"
   exec "$PY" -u -m basicswap.bin.first_run "${setup_args[@]}" ${PREPARE_ARGS[@]+"${PREPARE_ARGS[@]}"}
 fi
@@ -195,8 +202,13 @@ if curl -fsS -o /dev/null --max-time 3 "$ui_url" 2>/dev/null; then
   exit 0
 fi
 
-say "Starting BasicSwap…"
+# BasicSwap's own Tor (only if this install uses Tor): it must be up first, as
+# BasicSwap and its coin daemons connect through it.
 cd "$REPO_DIR"
+"$PY" -m basicswap.bin.tor_launcher --datadir="$DATADIR" \
+  || die "Tor didn't start, see above. BasicSwap needs it because this install routes through Tor (Settings -> Tor turns it off)."
+
+say "Starting BasicSwap…"
 setsid "$PY" -m basicswap.bin.run --datadir="$DATADIR" >> "$DATADIR/run-console.log" 2>&1 < /dev/null &
 run_pid=$!
 for _ in $(seq 1 150); do

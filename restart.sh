@@ -93,7 +93,7 @@ while :; do
     [ -n "$pid" ] || continue
     exe="$(ps -o args= -p "$pid" 2>/dev/null | awk '{print $1}')"
     case "${exe##*/}" in  # long-lived helpers and viewers that don't hold ports or wallets
-      ''|gpg-agent|dirmngr|keyboxd|scdaemon|tail|less|more|cat|grep|vi|vim|nano|code) continue ;;
+      ''|tor|gpg-agent|dirmngr|keyboxd|scdaemon|tail|less|more|cat|grep|vi|vim|nano|code) continue ;;
     esac
     left+=("$pid")
   done < <(pids_matching "$DATADIR/")

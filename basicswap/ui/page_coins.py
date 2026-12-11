@@ -62,6 +62,42 @@ def isCoinManagerForm(form_data) -> bool:
     return any(have_data_entry(form_data, k) for k in COIN_MANAGER_ACTIONS)
 
 
+def handleTorForm(swap_client, form_data, messages, err_messages) -> bool:
+    """Settings -> Tor on/off.  Runs basicswap-prepare --enabletor/--disabletor
+    as a Coin Manager job (BasicSwap must be stopped to rewrite coin configs);
+    the job starts BasicSwap's own Tor before restarting.  Returns True when
+    BasicSwap must stop."""
+    try:
+        want = toBool(get_data_entry_or(form_data, "usetorproxy", "false"))
+        have = bool(swap_client.settings.get("use_tor", False))
+        if want == have:
+            messages.append("Tor is already {}.".format("on" if have else "off"))
+            return False
+        if _dockerMode():
+            raise ValueError("Running in Docker: see doc/tor.md to turn Tor on or off.")
+        _checkNoActiveJob(swap_client.data_dir)
+        _checkNoSwaps(swap_client)
+        launchJob(
+            swap_client,
+            {
+                "action": "tor",
+                "coin": None,
+                "prepare_args": ["--enabletor" if want else "--disabletor"],
+                "env": {},
+            },
+            restart=True,
+        )
+        messages.append(
+            "Turning Tor {}. BasicSwap will restart; this page reloads when it's back.".format(
+                "on" if want else "off"
+            )
+        )
+        return True
+    except Exception as e:
+        err_messages.append(str(e))
+        return False
+
+
 def handleCoinManagerForm(swap_client, form_data, messages, err_messages) -> bool:
     """Process a Coin Manager action posted from the Settings page.
 

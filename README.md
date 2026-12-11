@@ -26,6 +26,12 @@ BasicSwap starts with the Particl wallet only. Add other coins in
 **Settings → Coin Manager**, and update the software from **Settings → About**.
 Run `./init.sh` again any time to start BasicSwap. `./init.sh --help` lists the options
 (for example `--datadir=`).
+Tor is on by default: `init.sh` installs Tor and runs a private Tor instance for
+BasicSwap (ports 19050/19051, separate from any system Tor), and new installs use
+both SMSG and Nostr for offers. Use `./init.sh --no-tor` on first setup to skip Tor,
+or switch it in **Settings → Tor** later. An XEQM full node can't use Tor; use an
+XEQM remote node for privacy.
+
 Use `./restart.sh` to stop BasicSwap cleanly and start it again, or
 `./restart.sh --stop` to just stop it.
 

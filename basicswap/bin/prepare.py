@@ -203,6 +203,7 @@ def getEvmConfigSegment(coin, chain: str) -> dict:
 
 
 known_networks = ["smsg", "simplex", "nostr"]
+DEFAULT_NOSTR = toBool(os.getenv("BSX_DEFAULT_NOSTR", "true"))
 disabled_networks = []
 
 
@@ -2322,6 +2323,18 @@ def main():
             settings["check_updates"] = CHECK_FOR_BSX_UPDATES
         elif BSX_TEST_MODE is True:
             settings["check_updates"] = False
+
+        # New installs use SMSG and Nostr (public relays) for offers and swap
+        # messages, so they see more of the market from the start.  Set
+        # BSX_DEFAULT_NOSTR=false for SMSG only; Settings -> Networks can
+        # change it later.
+        settings["networks"] = [{"type": "smsg", "enabled": True}]
+        if DEFAULT_NOSTR and BSX_TEST_MODE is not True:
+            addNetworkConfig(
+                settings["networks"],
+                nostr_prepare.getConfigSegment(prepare_ctx),
+                nostr_prepare.getConfigDefaults(),
+            )
 
     if use_tor_proxy:
         tor_control_password = generate_salt(24)

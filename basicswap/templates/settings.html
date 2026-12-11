@@ -571,43 +571,53 @@
      <section class="bsx-fs">
       <h5 class="bsx-fs-title">Tor</h5>
       <div class="bsx-frow">
-       <label class="bsx-flabel" for="usetorproxy">Use Tor proxy</label>
+       <label class="bsx-flabel" for="usetorproxy">Route through Tor</label>
        <div class="bsx-ffield">
         <select id="usetorproxy" name="usetorproxy" class="bsx-input bsx-w-sel">
          <option {% if tor_settings.use_tor %}selected{% endif %} value="true">On</option>
          <option {% if not tor_settings.use_tor %}selected{% endif %} value="false">Off</option>
         </select>
-        <p class="bsx-fhelp">Routes connections through Tor for privacy.</p>
+        <p class="bsx-fhelp">Sends BasicSwap's connections (Particl, Bitcoin and Monero nodes, Electrum servers, remote nodes, Nostr relays, price lookups) through Tor, so they don't see your IP address. Changing it restarts BasicSwap.</p>
+        <p class="bsx-fhelp">An XEQM <strong>full node</strong> can't use Tor and still connects to its peers directly. For XEQM privacy, use a remote node: its wallet connection goes through Tor.</p>
        </div>
       </div>
+      {% if tor_settings.use_tor %}
       <div class="bsx-frow">
-       <label class="bsx-flabel" for="proxyhost">Proxy</label>
+       <span class="bsx-flabel">Tor proxy</span>
        <div class="bsx-ffield">
-        <div class="bsx-inline">
-         <input id="proxyhost" type="text" class="bsx-input bsx-grow bsx-mono" name="proxyhost" value="{{ tor_settings.proxy_host }}" placeholder="127.0.0.1" aria-label="Tor proxy host">
-         <input type="text" class="bsx-input bsx-w-port bsx-mono" name="proxyport" value="{{ tor_settings.proxy_port }}" placeholder="9050" aria-label="Tor proxy port">
-        </div>
-        <p class="bsx-fhelp">Host and SOCKS port.</p>
+        <code class="bsx-mono">{{ tor_settings.proxy_host }}:{{ tor_settings.proxy_port }}</code> <span class="bsx-muted text-sm">· control port {{ tor_settings.control_port }}</span>
+        <p class="bsx-fhelp">BasicSwap's own Tor, started by init.sh and kept separate from any system Tor.</p>
        </div>
       </div>
-      <div class="bsx-frow">
-       <label class="bsx-flabel" for="controlport">Control port</label>
-       <div class="bsx-ffield"><input id="controlport" type="text" class="bsx-input bsx-w-port bsx-mono" name="controlport" value="{{ tor_settings.control_port }}" placeholder="9051"></div>
-      </div>
-      <div class="bsx-frow">
-       <label class="bsx-flabel" for="controlpwd">Control password</label>
-       <div class="bsx-ffield">
-        <input id="controlpwd" type="password" class="bsx-input" name="controlpwd" value="{{ tor_settings.control_password }}" placeholder="Enter password">
-        <p class="bsx-fhelp">Optional.</p>
-       </div>
-      </div>
+      {% endif %}
       <div class="bsx-fsave">
-       <button name="apply_tor" value="Apply" type="submit" class="bsx-btn bsx-btn-primary">Save settings</button>
+       <button name="apply_tor" value="Apply" type="submit" class="bsx-btn bsx-btn-primary" data-confirm="Change the Tor setting? BasicSwap will stop, apply it and start again.">Save settings</button>
       </div>
      </section>
     </div>
     <input type="hidden" name="formid" value="{{ form_id }}">
    </form>
+   <script>
+   (function () {
+     var f = document.getElementById('tor-form');
+     f.addEventListener('submit', function (e) {
+       var b = e.submitter;
+       if (f.dataset.busy || (b && b.dataset.confirm && !window.confirm(b.dataset.confirm))) { e.preventDefault(); return; }
+       f.dataset.busy = '1';
+     });
+     {% if cm.job_active %}
+     f.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
+     // Follow BasicSwap through the restart: the job's holding page, then back here.
+     var wentDown = false;
+     (function poll() {
+       fetch('/json/help', { cache: 'no-store' }).then(function (r) {
+         if (r.headers.get('X-BSX-Maintenance') || wentDown) { window.location.href = '/settings?r=' + Date.now() + '#tor'; return; }
+         setTimeout(poll, 2000);
+       }).catch(function () { wentDown = true; setTimeout(poll, 2000); });
+     })();
+     {% endif %}
+   })();
+   </script>
   </div>
 
   <div class="tab-content{% if current_tab != 'about' %} hidden{% endif %}" id="about" role="tabpanel" aria-labelledby="about-tab">

@@ -38,6 +38,7 @@ ACTION_TEXT = {
     "prepare_bin": "Setting up {coin}'s node",
     "restart": "Applying {coin} settings",
     "update": "Updating BasicSwap",
+    "tor": "Changing Tor settings",
 }
 
 PAGE = """<!DOCTYPE html>

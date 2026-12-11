@@ -33,6 +33,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
+from basicswap.bin.tor_launcher import LOCAL_TOR_ENV
 from basicswap.contrib.mnemonic import Mnemonic
 
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -42,9 +43,10 @@ STARTUP_TIMEOUT = 300
 
 
 class SetupState:
-    def __init__(self, data_dir: str, prepare_args: list):
+    def __init__(self, data_dir: str, prepare_args: list, use_tor: bool = True):
         self.data_dir = data_dir
         self.prepare_args = prepare_args
+        self.use_tor = use_tor
         self.lock = threading.Lock()
         self.state = "idle"  # idle -> preparing -> starting -> done | failed
         self.pending = {}  # form nonce -> phrase shown with it (latest only)
@@ -129,15 +131,66 @@ def prepareParticl(st: SetupState, env: dict) -> None:
         raise RuntimeError("basicswap-prepare failed (exit code {}).".format(rv))
 
 
+def runLogged(st: SetupState, cmd: list, env: dict, what: str) -> None:
+    proc = subprocess.Popen(
+        cmd,
+        cwd=REPO_DIR,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    for line in proc.stdout:
+        st.addLog(line)
+    rv = proc.wait()
+    if rv != 0:
+        raise RuntimeError("{} failed (exit code {}).".format(what, rv))
+
+
+def setupTor(st: SetupState, env: dict) -> None:
+    """Turn on Tor for the new install and start BasicSwap's Tor instance."""
+    with open(os.path.join(st.data_dir, "basicswap.json")) as fp:
+        enabled = json.load(fp).get("use_tor", False)
+    if not enabled:
+        st.addLog("Turning on Tor…")
+        runLogged(
+            st,
+            [
+                sys.executable,
+                "-m",
+                "basicswap.bin.prepare",
+                "--datadir=" + st.data_dir,
+                "--enabletor",
+            ],
+            env,
+            "Enabling Tor",
+        )
+    runLogged(
+        st,
+        [
+            sys.executable,
+            "-m",
+            "basicswap.bin.tor_launcher",
+            "--datadir=" + st.data_dir,
+        ],
+        env,
+        "Starting Tor",
+    )
+
+
 def runSetup(st: SetupState) -> None:
     try:
         env = dict(os.environ)
         env.pop("WALLET_ENCRYPTION_PWD", None)
+        env.update(LOCAL_TOR_ENV)
         if os.path.exists(os.path.join(st.data_dir, "basicswap.json")):
             # A retry after prepare already finished: the wallet exists, just start.
             st.addLog("Particl is already set up, skipping to start.")
         else:
             prepareParticl(st, env)
+        if st.use_tor:
+            setupTor(st, env)
 
         with st.lock:
             st.state = "starting"
@@ -588,6 +641,7 @@ def main():
     port = 12699
     open_browser = True
     prepare_args = []
+    use_tor = True
     for v in sys.argv[1:]:
         if v in ("-h", "--help"):
             printUsage()
@@ -596,6 +650,8 @@ def main():
             data_dir = os.path.abspath(os.path.expanduser(v.split("=", 1)[1]))
         elif v.startswith("--port="):
             port = int(v.split("=", 1)[1])
+        elif v == "--no-tor":
+            use_tor = False
         elif v == "--no-browser":
             open_browser = False
         elif v.startswith("--prepare-arg="):
@@ -612,7 +668,7 @@ def main():
         return 0
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    server.setup_state = SetupState(data_dir, prepare_args)
+    server.setup_state = SetupState(data_dir, prepare_args, use_tor)
     url = "http://127.0.0.1:{}{}".format(port, SETUP_PATH)
 
     if open_browser:
