@@ -739,7 +739,7 @@ html.dark .bsx-seg button[aria-pressed="true"] {
 .bsx-fs-title + .bsx-frow, .bsx-fs-title + .bsx-switch > .bsx-frow:first-child { border-top: 0; }
 .bsx-flabel { font-weight: 600; padding-top: 0.4rem; color: var(--bsx-text); }
 .bsx-ffield { min-width: 0; max-width: 560px; }
-.bsx-ffield > .bsx-input:not(.bsx-w-sel):not(.bsx-w-num) { width: 100%; }
+.bsx-ffield > .bsx-input:not(.bsx-w-sel):not(.bsx-w-num):not(.bsx-w-port) { width: 100%; }
 .bsx-ffield > .bsx-chip { margin-top: 0.35rem; }
 .bsx-ffield .bsx-btn-sm { white-space: nowrap; }
 .bsx-fvalue { display: inline-block; padding-top: 0.4rem; font-weight: 500; }
@@ -767,3 +767,43 @@ html.dark .bsx-seg button[aria-pressed="true"] {
   .bsx-frow { grid-template-columns: 1fr; }
   .bsx-flabel { padding-top: 0; }
 }
+
+/* Settings tabs (Networks, General, Security, Notifications, Tor) reuse the Coin Manager editor rows */
+
+.bsx-fs-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.bsx-fs-head .bsx-chip { text-transform: none; letter-spacing: 0; }
+.bsx-fintro { font-size: 0.85rem; color: var(--bsx-muted); margin: 0; }
+.bsx-fnote { margin: 0.5rem 0 0.25rem; font-size: 0.8rem; color: var(--bsx-muted); }
+.bsx-fnote-warn { color: var(--bsx-warn); }
+.bsx-fnote-danger { color: #dc2626; font-weight: 600; }
+.bsx-fhelp-warn { color: var(--bsx-warn); }
+.bsx-fs > .bsx-fsave { border-top: 1px solid var(--bsx-border); padding: 0.6rem 0; margin: 0; }
+.bsx-fs > form > .bsx-fsave { border-top: 1px solid var(--bsx-border); padding: 0.6rem 0; }
+.bsx-fs > form:first-of-type > .bsx-frow:first-child { border-top: 1px solid var(--bsx-border); }
+.bsx-stats { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; padding-top: 0.4rem; color: var(--bsx-muted); }
+.bsx-stats strong { color: var(--bsx-text); margin-left: 0.25rem; }
+.bsx-statuslist { border: 1px solid var(--bsx-border); border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.8rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.bsx-checklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0 1rem; }
+.bsx-checklist .bsx-check { margin-top: 0.4rem; }
+.bsx-codeblock { display: block; margin-top: 0.35rem; padding: 0.4rem 0.6rem; border-radius: 6px; background: var(--bsx-surface-2); font-size: 0.78rem; }
+.bsx-pwd { position: relative; }
+.bsx-pwd .bsx-input { width: 100%; padding-right: 2.4rem; }
+.bsx-pwd .password-toggle { position: absolute; inset: 0 0.6rem 0 auto; display: flex; align-items: center; color: var(--bsx-muted); }
+.bsx-about-inset { margin: 0.6rem 0; }
+.bsx-btn-danger { background: #dc2626; color: #fff; }
+.bsx-btn-good { background: var(--bsx-good); color: #fff; }
+.bsx-btn-danger:hover, .bsx-btn-good:hover { filter: brightness(1.08); }
+.bsx-input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Back-to-top button, bottom right on every page (footer.html) */
+.bsx-to-top {
+  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 40;
+  width: 2.75rem; height: 2.75rem; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bsx-surface); color: var(--bsx-text);
+  border: 1px solid var(--bsx-border); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  opacity: 0; visibility: hidden; transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s, border-color 0.15s ease;
+}
+.bsx-to-top.bsx-to-top-show { opacity: 1; visibility: visible; transform: none; }
+.bsx-to-top:hover { border-color: var(--bsx-accent); color: var(--bsx-accent); }

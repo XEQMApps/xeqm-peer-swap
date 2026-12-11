@@ -97,7 +97,7 @@
   <div class="bsx-frow">
    <label class="bsx-flabel" for="remotedaemonurls_{{ ch.name }}">Trusted public nodes</label>
    <div class="bsx-ffield">
-    <textarea id="remotedaemonurls_{{ ch.name }}" class="bsx-input bsx-mono" placeholder="node.xmr.to:18081&#10;node2.xmr.to:18081" name="remotedaemonurls_{{ ch.name }}" rows="8">{{ ch.remotedaemonurls }}</textarea>
+    <textarea id="remotedaemonurls_{{ ch.name }}" class="bsx-input bsx-mono" placeholder="node.xmr.to:18081&#10;node2.xmr.to:18081" name="remotedaemonurls_{{ ch.name }}" rows="10">{{ ch.remotedaemonurls }}</textarea>
     <p class="bsx-fhelp">One host:port per line. Used when auto-select is on.</p>
    </div>
   </div>
@@ -145,14 +145,14 @@
   <div class="bsx-frow">
    <label class="bsx-flabel" for="electrum_clearnet_{{ ch.name }}">Clearnet servers</label>
    <div class="bsx-ffield">
-    <textarea class="bsx-input bsx-mono" name="electrum_clearnet_{{ ch.name }}" id="electrum_clearnet_{{ ch.name }}" rows="8" placeholder="electrum.blockstream.info:50002&#10;electrum.emzy.de:50002">{% if ch.connection_type == 'electrum' %}{{ ch.clearnet_servers_text }}{% endif %}</textarea>
+    <textarea class="bsx-input bsx-mono" name="electrum_clearnet_{{ ch.name }}" id="electrum_clearnet_{{ ch.name }}" rows="10" placeholder="electrum.blockstream.info:50002&#10;electrum.emzy.de:50002">{% if ch.connection_type == 'electrum' %}{{ ch.clearnet_servers_text }}{% endif %}</textarea>
     <p class="bsx-fhelp">One per line: host:port[:s|t]. SSL unless :t is given; IPv6 as [addr]:port.</p>
    </div>
   </div>
   <div class="bsx-frow">
    <label class="bsx-flabel" for="electrum_onion_{{ ch.name }}">Tor (.onion) servers</label>
    <div class="bsx-ffield">
-    <textarea class="bsx-input bsx-mono" name="electrum_onion_{{ ch.name }}" id="electrum_onion_{{ ch.name }}" rows="8" placeholder="explorerzyd...onion:110&#10;lksvbmwwi2b...onion:50001">{% if ch.connection_type == 'electrum' %}{{ ch.onion_servers_text }}{% endif %}</textarea>
+    <textarea class="bsx-input bsx-mono" name="electrum_onion_{{ ch.name }}" id="electrum_onion_{{ ch.name }}" rows="10" placeholder="explorerzyd...onion:110&#10;lksvbmwwi2b...onion:50001">{% if ch.connection_type == 'electrum' %}{{ ch.onion_servers_text }}{% endif %}</textarea>
     <p class="bsx-fhelp">One per line. Used when Tor is enabled.</p>
    </div>
   </div>

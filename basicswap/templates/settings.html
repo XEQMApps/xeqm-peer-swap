@@ -60,229 +60,186 @@
 
   <div class="tab-content{% if current_tab != 'networks' %} hidden{% endif %}" id="networks" role="tabpanel" aria-labelledby="networks-tab">
    <form method="post" id="networks-form">
-    <div class="space-y-6">
-     <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl overflow-hidden">
-      <div class="px-6 py-6">
-       <p class="text-sm text-gray-700 dark:text-gray-300">Message networks carry offers, bids, and swap messages. They are separate from coin daemons. You can run more than one at the same time. Bridging is optional and only needed to help other nodes on different networks reach each other.</p>
-      </div>
-     </div>
+    <div class="bsx-form">
+     <p class="bsx-fintro">Message networks carry offers, bids and swap messages. They are separate from coin daemons, and more than one can run at the same time. Bridging is optional; it only helps other nodes on different networks reach each other.</p>
+
      {% for n in networks %}
-     <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl overflow-hidden">
-      <div class="px-6 py-4">
-       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ n.display_name }}</h3>
-        <div class="flex items-center space-x-4">
-         {% if n.active %}
-         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
-          <svg class="w-2 h-2 mr-1" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>
-          Active
-         </span>
-         {% elif n.enabled %}
-         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300">
-          <svg class="w-2 h-2 mr-1" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>
-          Enabled (restart required)
-         </span>
-         {% else %}
-         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300">
-          <svg class="w-2 h-2 mr-1" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>
-          Disabled
-         </span>
-         {% endif %}
-        </div>
+     <section class="bsx-fs">
+      <h5 class="bsx-fs-title bsx-fs-head">
+       <span>{{ n.display_name }}</span>
+       {% if n.active %}<span class="bsx-chip bsx-chip-good">Active</span>
+       {% elif n.enabled %}<span class="bsx-chip bsx-chip-warn">Enabled · restart required</span>
+       {% else %}<span class="bsx-chip">Disabled</span>{% endif %}
+      </h5>
+      {% if n.restart_required %}
+      <p class="bsx-fnote bsx-fnote-warn">Restart BasicSwap for this change to take effect.</p>
+      {% endif %}
+
+      <div class="bsx-frow">
+       <span class="bsx-flabel">Messages</span>
+       <div class="bsx-ffield network-stats bsx-stats" data-network-type="{{ n.type }}">
+        {% if n.type == 'simplex' %}
+        <span>Group received <strong data-stat="messages_received_broadcast">{{ n.messages_received_broadcast }}</strong></span>
+        <span>Group sent <strong data-stat="messages_sent_broadcast">{{ n.messages_sent_broadcast }}</strong></span>
+        <span>Direct received <strong data-stat="messages_received_direct">{{ n.messages_received_direct }}</strong></span>
+        <span>Direct sent <strong data-stat="messages_sent_direct">{{ n.messages_sent_direct }}</strong></span>
+        {% else %}
+        <span>Received <strong data-stat="messages_received">{{ n.messages_received }}</strong></span>
+        <span>Sent <strong data-stat="messages_sent">{{ n.messages_sent }}</strong></span>
+        {% endif %}
+        {% if n.bridged %}<span>Bridged to <strong>{{ n.bridged|join(', ') }}</strong></span>{% endif %}
        </div>
       </div>
 
-      <div class="px-6 py-6">
-       {% if n.restart_required %}
-       <p class="text-sm text-yellow-600 dark:text-yellow-400 mb-4">Restart BasicSwap for this change to take effect.</p>
-       {% endif %}
-       <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-4 network-stats" data-network-type="{{ n.type }}">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-700 dark:text-gray-300">
-         {% if n.type == 'simplex' %}
-         <div>Group received: <span class="font-medium" data-stat="messages_received_broadcast">{{ n.messages_received_broadcast }}</span></div>
-         <div>Group sent: <span class="font-medium" data-stat="messages_sent_broadcast">{{ n.messages_sent_broadcast }}</span></div>
-         <div>Direct received: <span class="font-medium" data-stat="messages_received_direct">{{ n.messages_received_direct }}</span></div>
-         <div>Direct sent: <span class="font-medium" data-stat="messages_sent_direct">{{ n.messages_sent_direct }}</span></div>
-         {% else %}
-         <div>Messages received: <span class="font-medium" data-stat="messages_received">{{ n.messages_received }}</span></div>
-         <div>Messages sent: <span class="font-medium" data-stat="messages_sent">{{ n.messages_sent }}</span></div>
-         {% endif %}
-         {% if n.bridged %}
-         <div class="md:col-span-2">Bridged to: <span class="font-medium">{{ n.bridged|join(', ') }}</span></div>
-         {% endif %}
-        </div>
-       </div>
-
-       {% if n.type == 'nostr' %}
-       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="md:col-span-2">
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Relays (one per line)</label>
-         <textarea rows="4" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="nostr_relays" placeholder="wss://relay.example.com">{{ n.relays_text }}</textarea>
-         {% if n.plaintext_relays %}
-         <p class="text-xs text-yellow-600 dark:text-yellow-400 mt-1">Warning: unencrypted ws:// relay(s) without Tor expose your Nostr pubkey and message timing on the network. Use wss:// or enable Tor.</p>
-         {% endif %}
-         {% if n.uses_tor %}
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Relays connect through Tor.</p>
-         {% else %}
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Relays connect directly. Enable Tor to hide your IP from relays.</p>
-         {% endif %}
-        </div>
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Proof of Work Target (bits)</label>
-         <input type="number" min="0" max="12" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="nostr_pow_target" value="{{ n.pow_target }}">
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">NIP-13 difficulty added to outgoing events for relays that require it. 0 disables. Higher bits delay outgoing messages. Does not affect which events are received.</p>
-        </div>
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Minimum Incoming Proof of Work (bits)</label>
-         <input type="number" min="0" max="12" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="nostr_min_incoming_pow" value="{{ n.min_incoming_pow }}">
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Anti-spam: drop incoming events with less committed work. Peers do not mine by default, so any value above 0 stops you receiving their offers and bids. Leave at 0 unless you know your peers mine.</p>
-        </div>
-        {% if n.pubkey %}
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{% if n.key_pending_restart %}New Public Key{% else %}Public Key{% endif %}</label>
-         <input type="text" readonly class="bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 text-sm rounded-lg block w-full p-2.5" value="{{ n.pubkey }}">
-         {% if n.key_pending_restart %}
-         <p class="text-xs text-yellow-600 dark:text-yellow-400 mt-1">Takes effect after restart. This session still signs with {{ n.active_pubkey }}.</p>
-         {% else %}
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Signs offers and other broadcasts. Swap messages use a fresh key per route.</p>
-         {% endif %}
-         <button name="regenerate_key_nostr" value="Regenerate" type="button" data-confirm-regenerate-nostr class="mt-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-1.5 px-3 rounded-lg transition-colors focus:outline-none">Regenerate Key</button>
-        </div>
-        {% else %}
-        <div>
-         <button name="regenerate_key_nostr" value="Regenerate" type="button" data-confirm-regenerate-nostr class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-1.5 px-3 rounded-lg transition-colors focus:outline-none">Regenerate Key</button>
-        </div>
+      {% if n.type == 'nostr' %}
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="nostr_relays">Relays</label>
+       <div class="bsx-ffield">
+        <textarea id="nostr_relays" rows="10" class="bsx-input bsx-mono" name="nostr_relays" placeholder="wss://relay.example.com">{{ n.relays_text }}</textarea>
+        {% if n.plaintext_relays %}
+        <p class="bsx-fhelp bsx-fhelp-warn">Unencrypted ws:// relays without Tor expose your Nostr pubkey and message timing. Use wss:// or enable Tor.</p>
         {% endif %}
-        <div class="md:col-span-2">
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Relay Status</label>
-         <div id="nostr-relay-status-list" class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 space-y-1 text-sm">
-          {% if n.relay_status %}
-           {% for r in n.relay_status %}
-          <div class="flex items-center justify-between text-gray-700 dark:text-gray-300">
-           <span>{{ r.url }}{% if r.events_rate_limited %} <span class="text-yellow-600 dark:text-yellow-400" title="Events dropped by the per-relay rate limit">({{ r.events_rate_limited }} rate limited)</span>{% endif %}</span>
-           {% if r.connected and r.receiving %}
-           <span class="text-green-600 dark:text-green-400">Connected</span>
-           {% elif r.connected %}
-           <span class="text-yellow-600 dark:text-yellow-400" title="{{ r.last_error }}">Connected, not subscribed</span>
-           {% elif r.last_error %}
-           <span class="text-red-600 dark:text-red-400">{{ r.last_error }}</span>
-           {% else %}
-           <span class="text-red-600 dark:text-red-400">Disconnected</span>
-           {% endif %}
-          </div>
-           {% endfor %}
-          {% elif n.active %}
-          <p class="text-gray-500 dark:text-gray-400">Waiting for relay status…</p>
+        <p class="bsx-fhelp">One per line. {% if n.uses_tor %}Relays connect through Tor.{% else %}Relays connect directly; enable Tor to hide your IP from relays.{% endif %}</p>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <span class="bsx-flabel">Relay status</span>
+       <div class="bsx-ffield">
+        <div id="nostr-relay-status-list" class="bsx-statuslist">
+         {% if n.relay_status %}
+          {% for r in n.relay_status %}
+         <div class="flex items-center justify-between text-gray-700 dark:text-gray-300">
+          <span>{{ r.url }}{% if r.events_rate_limited %} <span class="text-yellow-600 dark:text-yellow-400" title="Events dropped by the per-relay rate limit">({{ r.events_rate_limited }} rate limited)</span>{% endif %}</span>
+          {% if r.connected and r.receiving %}
+          <span class="text-green-600 dark:text-green-400">Connected</span>
+          {% elif r.connected %}
+          <span class="text-yellow-600 dark:text-yellow-400" title="{{ r.last_error }}">Connected, not subscribed</span>
+          {% elif r.last_error %}
+          <span class="text-red-600 dark:text-red-400">{{ r.last_error }}</span>
           {% else %}
-          <p class="text-gray-500 dark:text-gray-400">Available when Nostr is active.</p>
+          <span class="text-red-600 dark:text-red-400">Disconnected</span>
           {% endif %}
          </div>
-        </div>
-       </div>
-       <div class="flex justify-end items-center gap-4 pt-6 mt-6">
-        {% if n.enabled %}
-         {% if n.can_disable %}
-        <button name="disable_network_nostr" value="Disable" type="button" data-confirm-network data-confirm-title="Disable Nostr" data-confirm-message="Disable Nostr?" data-confirm-warning="Requires a restart. In-progress swaps on this network may stall until it is enabled again." class="bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Disable</button>
+          {% endfor %}
+         {% elif n.active %}
+         <p class="text-gray-500 dark:text-gray-400">Waiting for relay status…</p>
          {% else %}
-        <button type="button" disabled title="Cannot disable the last enabled network." class="bg-red-500 text-white font-medium py-2 px-4 rounded-lg opacity-50 cursor-not-allowed">Disable</button>
+         <p class="text-gray-500 dark:text-gray-400">Available when Nostr is active.</p>
          {% endif %}
+        </div>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="nostr_pow_target">Outgoing proof of work</label>
+       <div class="bsx-ffield">
+        <div class="bsx-inline">
+         <input id="nostr_pow_target" type="number" min="0" max="12" class="bsx-input bsx-w-num" name="nostr_pow_target" value="{{ n.pow_target }}">
+         <span class="bsx-muted">bits (0–12)</span>
+        </div>
+        <p class="bsx-fhelp">NIP-13 difficulty added to outgoing events for relays that require it. 0 disables; higher values delay outgoing messages.</p>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="nostr_min_incoming_pow">Minimum incoming proof of work</label>
+       <div class="bsx-ffield">
+        <div class="bsx-inline">
+         <input id="nostr_min_incoming_pow" type="number" min="0" max="12" class="bsx-input bsx-w-num" name="nostr_min_incoming_pow" value="{{ n.min_incoming_pow }}">
+         <span class="bsx-muted">bits (0–12)</span>
+        </div>
+        <p class="bsx-fhelp">Drops incoming events with less work. Peers don't mine by default, so anything above 0 stops you receiving their offers and bids. Leave at 0 unless you know your peers mine.</p>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <span class="bsx-flabel">{% if n.key_pending_restart %}New public key{% else %}Public key{% endif %}</span>
+       <div class="bsx-ffield">
+        {% if n.pubkey %}
+        <input type="text" readonly class="bsx-input bsx-mono" value="{{ n.pubkey }}" aria-label="Nostr public key">
+        {% if n.key_pending_restart %}
+        <p class="bsx-fhelp bsx-fhelp-warn">Takes effect after restart. This session still signs with {{ n.active_pubkey }}.</p>
         {% else %}
-        <button name="enable_network_nostr" value="Enable" type="button" data-confirm-network data-confirm-title="Enable Nostr" data-confirm-message="Enable Nostr?" data-confirm-warning="Requires a restart." class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Enable</button>
+        <p class="bsx-fhelp">Signs offers and other broadcasts. Swap messages use a fresh key per route.</p>
         {% endif %}
-        <button name="apply_network_nostr" value="Apply" type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Apply Changes</button>
+        {% endif %}
+        <button name="regenerate_key_nostr" value="Regenerate" type="button" data-confirm-regenerate-nostr class="bsx-btn bsx-btn-ghost bsx-btn-sm mt-2">Regenerate key</button>
        </div>
-       {% if n.enabled and not n.can_disable %}
-       <p class="text-xs text-gray-500 dark:text-gray-400 text-right mt-2">At least one message network must stay enabled.</p>
-       {% endif %}
-       {% elif n.type == 'simplex' %}
-       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="md:col-span-2">
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Server Address</label>
-         <input type="text" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="simplex_server_address" value="{{ n.server_address }}" placeholder="smp://...">
-        </div>
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">WebSocket Port</label>
-         <input type="number" min="1" max="65535" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="simplex_ws_port" value="{{ n.ws_port }}">
-        </div>
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Group Link</label>
-         <input type="text" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="simplex_group_link" value="{{ n.group_link }}">
-        </div>
-       </div>
-       <div class="flex justify-end items-center gap-4 pt-6 mt-6">
-        {% if n.enabled %}
-         {% if n.can_disable %}
-        <button name="disable_network_simplex" value="Disable" type="button" data-confirm-network data-confirm-title="Disable SimpleX" data-confirm-message="Disable SimpleX?" data-confirm-warning="Requires a restart. In-progress swaps on this network may stall until it is enabled again." class="bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Disable</button>
-         {% else %}
-        <button type="button" disabled title="Cannot disable the last enabled network." class="bg-red-500 text-white font-medium py-2 px-4 rounded-lg opacity-50 cursor-not-allowed">Disable</button>
-         {% endif %}
+      </div>
+      {% elif n.type == 'simplex' %}
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="simplex_server_address">Server address</label>
+       <div class="bsx-ffield"><input id="simplex_server_address" type="text" class="bsx-input bsx-mono" name="simplex_server_address" value="{{ n.server_address }}" placeholder="smp://..."></div>
+      </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="simplex_ws_port">WebSocket port</label>
+       <div class="bsx-ffield"><input id="simplex_ws_port" type="number" min="1" max="65535" class="bsx-input bsx-w-num" name="simplex_ws_port" value="{{ n.ws_port }}"></div>
+      </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="simplex_group_link">Group link</label>
+       <div class="bsx-ffield"><input id="simplex_group_link" type="text" class="bsx-input bsx-mono" name="simplex_group_link" value="{{ n.group_link }}"></div>
+      </div>
+      {% else %}
+      <div class="bsx-frow">
+       <span class="bsx-flabel">Configuration</span>
+       <div class="bsx-ffield"><p class="bsx-fvalue">Default message network, configured through the Particl core wallet.</p></div>
+      </div>
+      {% endif %}
+
+      <div class="bsx-fsave">
+       {% if n.enabled and not n.can_disable %}<span class="bsx-fhelp-inline">At least one message network must stay enabled.</span>{% endif %}
+       {% if n.enabled %}
+        {% if n.can_disable %}
+       <button name="disable_network_{{ n.type }}" value="Disable" type="button" data-confirm-network data-confirm-title="Disable {{ n.display_name }}" data-confirm-message="Disable {{ n.display_name }}?" data-confirm-warning="Requires a restart. In-progress swaps on this network may stall until it is enabled again." class="bsx-btn bsx-btn-danger">Disable</button>
         {% else %}
-        <button name="enable_network_simplex" value="Enable" type="button" data-confirm-network data-confirm-title="Enable SimpleX" data-confirm-message="Enable SimpleX?" data-confirm-warning="Requires a restart." class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Enable</button>
+       <button type="button" disabled title="Cannot disable the last enabled network." class="bsx-btn bsx-btn-danger">Disable</button>
         {% endif %}
-        <button name="apply_network_simplex" value="Apply" type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Apply Changes</button>
-       </div>
-       {% if n.enabled and not n.can_disable %}
-       <p class="text-xs text-gray-500 dark:text-gray-400 text-right mt-2">At least one message network must stay enabled.</p>
-       {% endif %}
        {% else %}
-       <p class="text-sm text-gray-600 dark:text-gray-300">Particl SMSG is the default message network. It is configured through the Particl core wallet.</p>
-       <div class="flex justify-end items-center gap-4 pt-6 mt-6">
-        {% if n.enabled %}
-         {% if n.can_disable %}
-        <button name="disable_network_smsg" value="Disable" type="button" data-confirm-network data-confirm-title="Disable SMSG" data-confirm-message="Disable SMSG?" data-confirm-warning="Requires a restart. In-progress swaps on this network may stall until it is enabled again." class="bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Disable</button>
-         {% else %}
-        <button type="button" disabled title="Cannot disable the last enabled network." class="bg-red-500 text-white font-medium py-2 px-4 rounded-lg opacity-50 cursor-not-allowed">Disable</button>
-         {% endif %}
-        {% else %}
-        <button name="enable_network_smsg" value="Enable" type="button" data-confirm-network data-confirm-title="Enable SMSG" data-confirm-message="Enable SMSG?" data-confirm-warning="Requires a restart." class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Enable</button>
-        {% endif %}
-       </div>
-       {% if n.enabled and not n.can_disable %}
-       <p class="text-xs text-gray-500 dark:text-gray-400 text-right mt-2">At least one message network must stay enabled.</p>
+       <button name="enable_network_{{ n.type }}" value="Enable" type="button" data-confirm-network data-confirm-title="Enable {{ n.display_name }}" data-confirm-message="Enable {{ n.display_name }}?" data-confirm-warning="Requires a restart." class="bsx-btn bsx-btn-good">Enable</button>
        {% endif %}
+       {% if n.type in ('nostr', 'simplex') %}
+       <button name="apply_network_{{ n.type }}" value="Apply" type="submit" class="bsx-btn bsx-btn-primary">Save settings</button>
        {% endif %}
       </div>
-     </div>
+     </section>
      {% endfor %}
+
      {% if networks_global.addable %}
-     <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl overflow-hidden">
-      <div class="px-6 py-4">
-       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Add Network</h3>
-      </div>
-      <div class="px-6 py-6 space-y-4">
-       <p class="text-sm text-gray-700 dark:text-gray-300">Add another message network. A restart is required before it becomes active.</p>
-       {% if 'nostr' in networks_global.addable %}
-       <div>
-        <button name="add_network_nostr" value="Add" type="button" data-confirm-network data-confirm-title="Add Nostr" data-confirm-message="Add the Nostr message network with default relays?" data-confirm-warning="Requires a restart. A new identity key will be generated." class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Add Nostr</button>
+     <section class="bsx-fs">
+      <h5 class="bsx-fs-title">Add network</h5>
+      <p class="bsx-fnote">Add another message network. A restart is required before it becomes active.</p>
+      {% if 'nostr' in networks_global.addable %}
+      <div class="bsx-frow">
+       <span class="bsx-flabel">Nostr</span>
+       <div class="bsx-ffield">
+        <button name="add_network_nostr" value="Add" type="button" data-confirm-network data-confirm-title="Add Nostr" data-confirm-message="Add the Nostr message network with default relays?" data-confirm-warning="Requires a restart. A new identity key will be generated." class="bsx-btn bsx-btn-good bsx-btn-sm">Add Nostr</button>
        </div>
-       {% endif %}
-       {% if 'simplex' in networks_global.addable %}
-       <p class="text-sm text-gray-600 dark:text-gray-300">SimpleX needs the <code class="font-mono">simplex-chat</code> client. Add it with:</p>
-       <p class="text-xs font-mono text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 rounded-lg p-3">basicswap-prepare --addnetwork=simplex</p>
-       {% endif %}
       </div>
-     </div>
+      {% endif %}
+      {% if 'simplex' in networks_global.addable %}
+      <div class="bsx-frow">
+       <span class="bsx-flabel">SimpleX</span>
+       <div class="bsx-ffield">
+        <p class="bsx-fvalue">Needs the <code>simplex-chat</code> client. Add it with:</p>
+        <code class="bsx-codeblock">basicswap-prepare --addnetwork=simplex</code>
+       </div>
+      </div>
+      {% endif %}
+     </section>
      {% endif %}
-     <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl overflow-hidden">
-      <div class="px-6 py-4">
-       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Network Bridging</h3>
-      </div>
-      <div class="px-6 py-6">
-       <div class="py-2">
-        <div class="flex items-center">
-         <input type="checkbox" id="bridge_networks" name="bridge_networks" value="true" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-600 dark:border-gray-500"{% if networks_global.bridge_networks %} checked{% endif %}{% if not networks_global.can_bridge %} disabled{% endif %}>
-         <label for="bridge_networks" class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">Act as a bridge between networks</label>
-        </div>
-        <p class="text-xs text-gray-500 dark:text-gray-400 ml-7 mt-1">Relay messages between message networks for other nodes. Not required to send and receive on multiple networks yourself. Uses extra bandwidth by forwarding encrypted traffic from third parties.</p>
-        {% if not networks_global.can_bridge %}
-        <p class="text-xs text-yellow-600 dark:text-yellow-400 ml-7 mt-1">At least two networks must be enabled to bridge.</p>
-        {% endif %}
-       </div>
-       <div class="flex justify-end items-center gap-4 pt-4">
-        <button name="apply_networks_bridge" value="Apply" type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Apply Changes</button>
+
+     <section class="bsx-fs">
+      <h5 class="bsx-fs-title">Network bridging</h5>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="bridge_networks">Bridge networks</label>
+       <div class="bsx-ffield">
+        <label class="bsx-check"><input type="checkbox" id="bridge_networks" name="bridge_networks" value="true"{% if networks_global.bridge_networks %} checked{% endif %}{% if not networks_global.can_bridge %} disabled{% endif %}>
+         <span>Act as a bridge between networks</span></label>
+        <p class="bsx-fhelp">Relays messages between networks for other nodes. Not needed to use several networks yourself. Uses extra bandwidth forwarding encrypted third-party traffic.</p>
+        {% if not networks_global.can_bridge %}<p class="bsx-fhelp bsx-fhelp-warn">At least two networks must be enabled to bridge.</p>{% endif %}
        </div>
       </div>
-     </div>
+      <div class="bsx-fsave">
+       <button name="apply_networks_bridge" value="Apply" type="submit" class="bsx-btn bsx-btn-primary">Save settings</button>
+      </div>
+     </section>
     </div>
     <input type="hidden" name="formid" value="{{ form_id }}">
    </form>
@@ -290,231 +247,144 @@
 
   <div class="tab-content{% if current_tab != 'general' %} hidden{% endif %}" id="general" role="tabpanel" aria-labelledby="general-tab">
    <form method="post" id="general-form">
-    <div class="space-y-6">
+    <div class="bsx-form">
 
-     <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl  ">
-      <div class="px-6 py-4 ">
-       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        Debug Settings
-       </h3>
-       <div class="mt-2 p-4 bg-red-50 border border-red-400 rounded-lg dark:bg-gray-500 dark:text-red-400" role="alert">
-        <div class="flex items-start">
-         <div class="flex-shrink-0">
-          <svg class="w-5 h-5 text-red-600 dark:text-red-400" fill="currentColor" viewBox="0 0 20 20">
-           <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
-          </svg>
-         </div>
-         <div class="ml-3">
-          <p class="text-sm font-medium text-red-800 dark:text-red-400">
-           WARNING: Advanced features - Only enable if you know what you're doing!
-          </p>
-         </div>
-        </div>
+     <section class="bsx-fs">
+      <h5 class="bsx-fs-title">Debug &amp; maintenance</h5>
+      <p class="bsx-fnote bsx-fnote-danger" role="alert">Advanced features: only change these if you know what you're doing.</p>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="debugmode">Debug mode</label>
+       <div class="bsx-ffield">
+        <select id="debugmode" name="debugmode" class="bsx-input bsx-w-sel">
+         <option {% if general_settings.debug %}selected{% endif %} value="True">On</option>
+         <option {% if not general_settings.debug %}selected{% endif %} value="False">Off</option>
+        </select>
+        <p class="bsx-fhelp">Enables debug-only options and behaviour.</p>
        </div>
       </div>
-
-      <div class="px-6 py-6">
-       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Debug Mode</label>
-         <div class="relative">
-          <select name="debugmode" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-           <option {% if general_settings.debug %}selected{% endif %} value="True">True</option>
-           <option {% if not general_settings.debug %}selected{% endif %} value="False">False</option>
-          </select>
-          <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-           <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-           </svg>
-          </div>
-         </div>
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Enable debug-only options and behaviour</p>
-        </div>
-
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Debug UI</label>
-         <div class="relative">
-          <select name="debugui" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-           <option {% if general_settings.debug_ui %}selected{% endif %} value="True">True</option>
-           <option {% if not general_settings.debug_ui %}selected{% endif %} value="False">False</option>
-          </select>
-          <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-           <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-           </svg>
-          </div>
-         </div>
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Show advanced UI elements and debug controls</p>
-        </div>
-
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Log Level</label>
-         <div class="relative">
-          <select name="loglevel" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-           <option {% if general_settings.log_level == "debug" %}selected{% endif %} value="debug">Debug</option>
-           <option {% if general_settings.log_level == "info" %}selected{% endif %} value="info">Info</option>
-          </select>
-          <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-           <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-           </svg>
-          </div>
-         </div>
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Debug adds detailed logs and error tracebacks</p>
-        </div>
-
-        <div class="md:col-span-2">
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Remove DB Records for Expired Unused Offers</label>
-         <div class="relative max-w-xs">
-          <select name="expire_unused_offers" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-           <option {% if general_settings.expire_unused_offers %}selected{% endif %} value="True">True</option>
-           <option {% if not general_settings.expire_unused_offers %}selected{% endif %} value="False">False</option>
-          </select>
-          <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-           <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-           </svg>
-          </div>
-         </div>
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Automatically clean up database records for expired offers with no bids</p>
-        </div>
-
-        <div class="md:col-span-2">
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Remove DB Records for Expired Offers and Bids</label>
-         <div class="relative max-w-xs">
-          <select name="expire_db_records" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-           <option {% if general_settings.expire_db_records %}selected{% endif %} value="True">True</option>
-           <option {% if not general_settings.expire_db_records %}selected{% endif %} value="False">False</option>
-          </select>
-          <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-           <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-           </svg>
-          </div>
-         </div>
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Automatically clean up database records for expired offers and bids and all related data</p>
-        </div>
-
-        <div class="md:col-span-2">
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Clean Up Monero/Wownero Swap Wallets (days unused)</label>
-         <div class="flex items-center gap-3">
-          <div class="relative max-w-xs">
-           <input type="number" form="prune-swap-wallets-form" name="prune_swap_wallets_days" autocomplete="off" min="14" value="{{ swap_wallets_prune.days if swap_wallets_prune else 90 }}" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-          </div>
-          <button form="prune-swap-wallets-form" name="preview_swap_wallets_prune" value="Preview" type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-           Preview
-          </button>
-         </div>
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Delete cached swap wallets not used in this many days. Key files are kept, a removed wallet is rescanned if it is needed again.</p>
-         {% if swap_wallets_prune %}
-         {% set prune_total = swap_wallets_prune.coins|sum(attribute='count') %}
-         <div id="swap-wallets-prune-preview" class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mt-3">
-          {% for c in swap_wallets_prune.coins %}
-          <p class="text-sm text-gray-700 dark:text-gray-300">{{ c.name }}: {{ c.count }} swap wallet caches ({{ '%.1f'|format(c.mb) }} MB) not used in {{ swap_wallets_prune.days }} days</p>
-          {% else %}
-          <p class="text-sm text-gray-700 dark:text-gray-300">No Monero or Wownero wallet managed by BasicSwap is active.</p>
-          {% endfor %}
-          <div class="flex items-center gap-3 mt-3">
-           {% if prune_total > 0 %}
-           <button form="prune-swap-wallets-confirm-form" name="prune_swap_wallets" value="Delete" type="submit" class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-            Delete {{ prune_total }} Caches
-           </button>
-           {% endif %}
-           <button type="button" onclick="document.getElementById('swap-wallets-prune-preview').remove()" class="bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 text-gray-900 dark:text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-            {{ 'Cancel' if prune_total > 0 else 'Close' }}
-           </button>
-          </div>
-         </div>
-         {% endif %}
-        </div>
-
-       </div>
-
-       <div class="flex justify-end pt-6  mt-6">
-        <button name="apply_general" value="Apply" type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-         Apply Changes
-        </button>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="debugui">Debug UI</label>
+       <div class="bsx-ffield">
+        <select id="debugui" name="debugui" class="bsx-input bsx-w-sel">
+         <option {% if general_settings.debug_ui %}selected{% endif %} value="True">On</option>
+         <option {% if not general_settings.debug_ui %}selected{% endif %} value="False">Off</option>
+        </select>
+        <p class="bsx-fhelp">Shows advanced UI elements and debug controls.</p>
        </div>
       </div>
-     </div>
-
-     <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl  ">
-      <div class="px-6 py-4 ">
-       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        Charts Configuration
-       </h3>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="loglevel">Log level</label>
+       <div class="bsx-ffield">
+        <select id="loglevel" name="loglevel" class="bsx-input bsx-w-sel">
+         <option {% if general_settings.log_level == "debug" %}selected{% endif %} value="debug">Debug</option>
+         <option {% if general_settings.log_level == "info" %}selected{% endif %} value="info">Info</option>
+        </select>
+        <p class="bsx-fhelp">Debug adds detailed logs and error tracebacks.</p>
+       </div>
       </div>
-
-      <div class="px-6 py-6">
-       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Show Charts</label>
-         <div class="relative">
-          <select name="showchart" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-           <option {% if chart_settings.show_chart %}selected{% endif %} value="True">True</option>
-           <option {% if not chart_settings.show_chart %}selected{% endif %} value="False">False</option>
-          </select>
-          <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-           <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-           </svg>
-          </div>
-         </div>
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Enable price charts in the interface</p>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="expire_unused_offers">Remove expired unused offers</label>
+       <div class="bsx-ffield">
+        <select id="expire_unused_offers" name="expire_unused_offers" class="bsx-input bsx-w-sel">
+         <option {% if general_settings.expire_unused_offers %}selected{% endif %} value="True">On</option>
+         <option {% if not general_settings.expire_unused_offers %}selected{% endif %} value="False">Off</option>
+        </select>
+        <p class="bsx-fhelp">Deletes database records for expired offers that received no bids.</p>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="expire_db_records">Remove expired offers &amp; bids</label>
+       <div class="bsx-ffield">
+        <select id="expire_db_records" name="expire_db_records" class="bsx-input bsx-w-sel">
+         <option {% if general_settings.expire_db_records %}selected{% endif %} value="True">On</option>
+         <option {% if not general_settings.expire_db_records %}selected{% endif %} value="False">Off</option>
+        </select>
+        <p class="bsx-fhelp">Deletes database records for expired offers and bids and all related data.</p>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="prune_swap_wallets_days">Clean up XMR/WOW swap wallets</label>
+       <div class="bsx-ffield">
+        <div class="bsx-inline">
+         <input id="prune_swap_wallets_days" type="number" form="prune-swap-wallets-form" name="prune_swap_wallets_days" autocomplete="off" min="14" value="{{ swap_wallets_prune.days if swap_wallets_prune else 90 }}" class="bsx-input bsx-w-num">
+         <span class="bsx-muted">days unused</span>
+         <button form="prune-swap-wallets-form" name="preview_swap_wallets_prune" value="Preview" type="submit" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Preview</button>
         </div>
-
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">CoinGecko Plan</label>
-         <div class="relative">
-          <select name="coingeckoapiplan" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-           <option {% if chart_settings.coingecko_api_plan != "pro" %}selected{% endif %} value="demo">Demo</option>
-           <option {% if chart_settings.coingecko_api_plan == "pro" %}selected{% endif %} value="pro">Pro</option>
-          </select>
-          <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-           <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-           </svg>
-          </div>
-         </div>
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Match this to the key type from your CoinGecko account</p>
-        </div>
-
-        <div class="md:col-span-2">
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">CoinGecko API Key</label>
-         <div class="max-w-md">
-          <input type="text" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="coingeckoapikey" value="{{ chart_settings.coingecko_api_key }}" placeholder="Enter API key">
-         </div>
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Personal CoinGecko key. Leave blank to send requests without a key</p>
-        </div>
-
-        <div class="md:col-span-2">
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Enabled Coins</label>
-         <input type="text" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="enabledchartcoins" value="{{ chart_settings.enabled_chart_coins }}" placeholder="Leave blank for active coins, 'all' for all coins, or comma-separated list">
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Coins to show data for: Blank for active coins, "all" for all known coins or comma separated list of coin tickers to show</p>
-        </div>
-
-        <div class="md:col-span-2">
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Oracles</label>
-         {% for rate_source, name, enabled in chart_settings.rate_sources %}
-         <div class="flex items-center py-1">
-          <input type="checkbox" id="ratesource_{{ rate_source }}" name="ratesource_{{ rate_source }}" value="true" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-600 dark:border-gray-500"{% if enabled %} checked{% endif %}>
-          <label for="ratesource_{{ rate_source }}" class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">{{ name }}</label>
-         </div>
+        <p class="bsx-fhelp">Deletes cached swap wallets not used in this many days. Key files are kept; a removed wallet is rescanned if needed again.</p>
+        {% if swap_wallets_prune %}
+        {% set prune_total = swap_wallets_prune.coins|sum(attribute='count') %}
+        <div id="swap-wallets-prune-preview" class="bsx-statuslist mt-2">
+         {% for c in swap_wallets_prune.coins %}
+         <p>{{ c.name }}: {{ c.count }} swap wallet caches ({{ '%.1f'|format(c.mb) }} MB) not used in {{ swap_wallets_prune.days }} days</p>
+         {% else %}
+         <p>No Monero or Wownero wallet managed by BasicSwap is active.</p>
          {% endfor %}
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Tried in the order listed; each coin uses the first enabled oracle that has a fresh rate for it. Kraken and KuCoin cover BTC, LTC, DCR, XMR, DASH, BCH and DOGE; MEXC adds PART, PIVX, FIRO and DCR; CoinLore is used for PIVX only; neroswap covers WOW</p>
+         <div class="bsx-inline mt-2">
+          {% if prune_total > 0 %}
+          <button form="prune-swap-wallets-confirm-form" name="prune_swap_wallets" value="Delete" type="submit" class="bsx-btn bsx-btn-danger bsx-btn-sm">Delete {{ prune_total }} caches</button>
+          {% endif %}
+          <button type="button" onclick="document.getElementById('swap-wallets-prune-preview').remove()" class="bsx-btn bsx-btn-ghost bsx-btn-sm">{{ 'Cancel' if prune_total > 0 else 'Close' }}</button>
+         </div>
         </div>
-
-       </div>
-
-       <div class="flex justify-end pt-6  mt-6">
-        <button name="apply_chart" value="Apply" type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-         Apply Changes
-        </button>
+        {% endif %}
        </div>
       </div>
-     </div>
+      <div class="bsx-fsave">
+       <button name="apply_general" value="Apply" type="submit" class="bsx-btn bsx-btn-primary">Save settings</button>
+      </div>
+     </section>
+
+     <section class="bsx-fs">
+      <h5 class="bsx-fs-title">Charts &amp; prices</h5>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="showchart">Show charts</label>
+       <div class="bsx-ffield">
+        <select id="showchart" name="showchart" class="bsx-input bsx-w-sel">
+         <option {% if chart_settings.show_chart %}selected{% endif %} value="True">On</option>
+         <option {% if not chart_settings.show_chart %}selected{% endif %} value="False">Off</option>
+        </select>
+        <p class="bsx-fhelp">Price charts in the interface.</p>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="coingeckoapiplan">CoinGecko plan</label>
+       <div class="bsx-ffield">
+        <select id="coingeckoapiplan" name="coingeckoapiplan" class="bsx-input bsx-w-sel">
+         <option {% if chart_settings.coingecko_api_plan != "pro" %}selected{% endif %} value="demo">Demo</option>
+         <option {% if chart_settings.coingecko_api_plan == "pro" %}selected{% endif %} value="pro">Pro</option>
+        </select>
+        <p class="bsx-fhelp">Match the key type from your CoinGecko account.</p>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="coingeckoapikey">CoinGecko API key</label>
+       <div class="bsx-ffield">
+        <input id="coingeckoapikey" type="text" class="bsx-input bsx-mono" name="coingeckoapikey" value="{{ chart_settings.coingecko_api_key }}" placeholder="Enter API key">
+        <p class="bsx-fhelp">Optional personal key. Blank sends requests without a key.</p>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="enabledchartcoins">Chart coins</label>
+       <div class="bsx-ffield">
+        <input id="enabledchartcoins" type="text" class="bsx-input" name="enabledchartcoins" value="{{ chart_settings.enabled_chart_coins }}" placeholder="Blank = active coins">
+        <p class="bsx-fhelp">Blank for active coins, "all" for every known coin, or a comma-separated list of tickers.</p>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <span class="bsx-flabel">Price oracles</span>
+       <div class="bsx-ffield">
+        <div class="bsx-checklist">
+         {% for rate_source, name, enabled in chart_settings.rate_sources %}
+         <label class="bsx-check" for="ratesource_{{ rate_source }}"><input type="checkbox" id="ratesource_{{ rate_source }}" name="ratesource_{{ rate_source }}" value="true"{% if enabled %} checked{% endif %}> <span>{{ name }}</span></label>
+         {% endfor %}
+        </div>
+        <p class="bsx-fhelp">Tried in the order listed; each coin uses the first enabled oracle with a fresh rate. Kraken and KuCoin cover BTC, LTC, DCR, XMR, DASH, BCH and DOGE; MEXC adds PART, PIVX, FIRO and DCR; CoinLore is used for PIVX only; neroswap covers WOW.</p>
+       </div>
+      </div>
+      <div class="bsx-fsave">
+       <button name="apply_chart" value="Apply" type="submit" class="bsx-btn bsx-btn-primary">Save settings</button>
+      </div>
+     </section>
     </div>
     <input type="hidden" name="formid" value="{{ form_id }}">
    </form>
@@ -530,263 +400,162 @@
   </div>
 
   <div class="tab-content{% if current_tab != 'security' %} hidden{% endif %}" id="security" role="tabpanel" aria-labelledby="security-tab">
-   <div class="space-y-6">
+   <div class="bsx-form">
 
-     <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl" id="wallet-password">
-      <div class="px-6 py-5 flex flex-wrap items-center justify-between gap-4">
-       <div class="max-w-2xl">
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Wallet Password</h3>
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Encrypts the wallets of every coin with one password. Once set, BasicSwap asks for it on each start to unlock the wallets. Leave the current password empty the first time you set one.</p>
-       </div>
-       <a href="/changepassword" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Change / Set Wallet Password</a>
+    <section class="bsx-fs" id="wallet-password">
+     <h5 class="bsx-fs-title">Wallet password</h5>
+     <div class="bsx-frow">
+      <span class="bsx-flabel">Wallet encryption</span>
+      <div class="bsx-ffield">
+       <a href="/changepassword" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Change / set wallet password</a>
+       <p class="bsx-fhelp">Encrypts every coin's wallet with one password; BasicSwap asks for it on each start. Leave the current password empty the first time you set one.</p>
       </div>
      </div>
+    </section>
 
-     <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl">
-      <div class="px-6 py-4">
-       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        Client Authentication
-       </h3>
-       <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
-        {% if security_settings.client_auth_enabled %}A password is required to access the web interface and the API.{% else %}No password is set. The web interface and API are open to anyone who can reach this server.{% endif %}
-       </p>
-      </div>
+    <section class="bsx-fs">
+     <h5 class="bsx-fs-title bsx-fs-head">
+      <span>Client authentication</span>
+      {% if security_settings.client_auth_enabled %}<span class="bsx-chip bsx-chip-good">Password set</span>{% else %}<span class="bsx-chip bsx-chip-warn">No password</span>{% endif %}
+     </h5>
+     <p class="bsx-fnote{% if not security_settings.client_auth_enabled %} bsx-fnote-warn{% endif %}">{% if security_settings.client_auth_enabled %}A password is required to access the web interface and the API.{% else %}No password is set. The web interface and API are open to anyone who can reach this server.{% endif %}</p>
 
-      <div class="px-6 py-6">
-       <form method="post" id="session-timeout-form">
-       <div class="border-b border-gray-300 dark:border-gray-600 pb-6 mb-6">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Session Timeout (minutes)</label>
-        <div class="relative max-w-xs">
-         <input type="number" name="session_timeout_minutes" autocomplete="off" min="1" max="10080" value="{{ security_settings.session_timeout_minutes }}" {% if not security_settings.client_auth_enabled %}disabled{% endif %} class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed">
+     <form method="post" id="session-timeout-form">
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="session_timeout_minutes">Session timeout</label>
+       <div class="bsx-ffield">
+        <div class="bsx-inline">
+         <input id="session_timeout_minutes" type="number" name="session_timeout_minutes" autocomplete="off" min="1" max="10080" value="{{ security_settings.session_timeout_minutes }}" {% if not security_settings.client_auth_enabled %}disabled{% endif %} class="bsx-input bsx-w-num">
+         <span class="bsx-muted">minutes</span>
+         <button name="apply_security" value="Apply" type="submit" {% if not security_settings.client_auth_enabled %}disabled{% endif %} class="bsx-btn bsx-btn-ghost bsx-btn-sm">Save timeout</button>
         </div>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{% if security_settings.client_auth_enabled %}How long a web session stays valid before the password is required again{% else %}Enable client authentication below to use a session timeout{% endif %}</p>
-        <div class="flex justify-end pt-6 mt-6">
-         <button name="apply_security" value="Apply" type="submit" {% if not security_settings.client_auth_enabled %}disabled{% endif %} class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed">
-          Save Timeout
+        <p class="bsx-fhelp">{% if security_settings.client_auth_enabled %}How long a web session stays valid before the password is required again.{% else %}Set a password below to use a session timeout.{% endif %}</p>
+       </div>
+      </div>
+      <input type="hidden" name="formid" value="{{ form_id }}">
+     </form>
+
+     <form method="post" id="client-auth-form" autocomplete="off">
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="new_password">New password</label>
+       <div class="bsx-ffield">
+        <div class="bsx-pwd">
+         <input type="password" id="new_password" name="new_password" autocomplete="new-password" placeholder="Enter a password" class="bsx-input">
+         <button type="button" class="password-toggle" data-target="new_password" aria-label="Toggle password visibility">
+          <svg class="eye-open w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+          <svg class="eye-closed w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"></path></svg>
          </button>
         </div>
        </div>
-       <input type="hidden" name="formid" value="{{ form_id }}">
-       </form>
-
-       <form method="post" id="client-auth-form" autocomplete="off">
-       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div class="space-y-6">
-         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">New Password</label>
-          <div class="relative">
-           <input type="password" id="new_password" name="new_password" autocomplete="new-password" placeholder="Enter a password" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none pr-10 dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-           <button type="button" class="password-toggle absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors" data-target="new_password" aria-label="Toggle password visibility">
-            <svg class="eye-open w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-            <svg class="eye-closed w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"></path></svg>
-           </button>
-          </div>
-         </div>
-         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Confirm Password</label>
-          <div class="relative">
-           <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" placeholder="Re-enter the password" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none pr-10 dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-           <button type="button" class="password-toggle absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors" data-target="confirm_password" aria-label="Toggle password visibility">
-            <svg class="eye-open w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-            <svg class="eye-closed w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"></path></svg>
-           </button>
-          </div>
-         </div>
-        </div>
-
-        <div class="space-y-6">
-         <div class="bg-gray-50 dark:bg-gray-600 rounded-lg p-6">
-          <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">About client authentication</h3>
-          <ul class="space-y-3 text-sm text-gray-600 dark:text-gray-400 list-disc list-outside pl-5">
-           <li>Required for both the web interface and the API.</li>
-           <li>Password only: API clients may send any username (e.g. admin), which is ignored.</li>
-           <li>Web sessions stay unlocked until the session timeout above is reached with no activity. The API is stateless and re-checks the password on every request.</li>
-           <li>Can be reset from the config file if forgotten.</li>
-           <li>The AMM authenticates with a temporary token issued when it starts.</li>
-          </ul>
-          <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">Separate from your wallet encryption password, set in <a href="#wallet-password" class="underline">Wallet Password</a> above.</p>
-         </div>
-        </div>
-       </div>
-
-       <div class="mt-8 flex justify-end gap-3">
-        {% if security_settings.client_auth_enabled %}
-        <button name="apply_client_auth" value="set" type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-         Change Password
-        </button>
-        <button name="apply_client_auth" value="disable" type="submit" class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-         Disable Password
-        </button>
-        {% else %}
-        <button name="apply_client_auth" value="set" type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-         Enable Password
-        </button>
-        {% endif %}
-       </div>
-       <input type="hidden" name="formid" value="{{ form_id }}">
-       </form>
       </div>
-     </div>
-    </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="confirm_password">Confirm password</label>
+       <div class="bsx-ffield">
+        <div class="bsx-pwd">
+         <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" placeholder="Re-enter the password" class="bsx-input">
+         <button type="button" class="password-toggle" data-target="confirm_password" aria-label="Toggle password visibility">
+          <svg class="eye-open w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+          <svg class="eye-closed w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"></path></svg>
+         </button>
+        </div>
+       </div>
+      </div>
+      <details class="bsx-about bsx-about-inset">
+       <summary>About client authentication</summary>
+       <div class="bsx-about-body">
+        <p>Required for both the web interface and the API.</p>
+        <p>Password only: API clients may send any username (e.g. admin), which is ignored.</p>
+        <p>Web sessions stay unlocked until the session timeout passes with no activity. The API is stateless and checks the password on every request.</p>
+        <p>Can be reset from the config file if forgotten. The AMM authenticates with a temporary token issued when it starts.</p>
+        <p>Separate from the wallet password above.</p>
+       </div>
+      </details>
+      <div class="bsx-fsave">
+       {% if security_settings.client_auth_enabled %}
+       <button name="apply_client_auth" value="disable" type="submit" class="bsx-btn bsx-btn-danger">Disable password</button>
+       <button name="apply_client_auth" value="set" type="submit" class="bsx-btn bsx-btn-primary">Change password</button>
+       {% else %}
+       <button name="apply_client_auth" value="set" type="submit" class="bsx-btn bsx-btn-primary">Enable password</button>
+       {% endif %}
+      </div>
+      <input type="hidden" name="formid" value="{{ form_id }}">
+     </form>
+    </section>
+   </div>
   </div>
 
   <div class="tab-content{% if current_tab != 'notifications' %} hidden{% endif %}" id="notifications" role="tabpanel" aria-labelledby="notifications-tab">
    <form method="post">
-    <div class="space-y-6">
+    <div class="bsx-form">
 
-     <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl">
-      <div class="px-6 py-4">
-       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        Notification Settings
-       </h3>
-       <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
-        Configure which notifications you want to see.
-       </p>
+     <section class="bsx-fs">
+      <h5 class="bsx-fs-title">Software updates</h5>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="check_updates">Update notifications</label>
+       <div class="bsx-ffield">
+        <div class="bsx-inline">
+         <label class="bsx-check" style="margin-top:0"><input type="checkbox" id="check_updates" name="check_updates" value="true"{% if notification_settings.check_updates %} checked{% endif %}> <span>Check for BasicSwap updates</span></label>
+         <button type="button" data-check-updates class="bsx-btn bsx-btn-ghost bsx-btn-sm">Check now</button>
+        </div>
+       </div>
       </div>
-      <div class="px-6 pb-6 space-y-6">
-
-       <div>
-        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">Software Updates</h4>
-        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-         <div class="py-2">
-          <div class="flex items-center">
-           <input type="checkbox" id="check_updates" name="check_updates" value="true" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-600 dark:border-gray-500"{% if notification_settings.check_updates %} checked{% endif %}>
-           <label for="check_updates" class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">Update Notifications</label>
-           <button type="button" data-check-updates class="ml-3 text-xs bg-gray-600 hover:bg-gray-700 text-white font-medium py-1 px-3 rounded transition-colors focus:outline-none">
-            Check Now
-           </button>
-          </div>
-          <p class="text-xs text-gray-500 dark:text-gray-400 ml-7 mt-1">Check for BasicSwap updates and show notifications when available</p>
-         </div>
-         <div class="mt-4">
-          <label for="check_updates_seconds" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Check Interval</label>
-          <div class="relative w-48">
-           <select id="check_updates_seconds" name="check_updates_seconds" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-            <option value="3600"{% if notification_settings.check_updates_seconds == 3600 %} selected{% endif %}>1 hour</option>
-            <option value="14400"{% if notification_settings.check_updates_seconds == 14400 %} selected{% endif %}>4 hours</option>
-            <option value="43200"{% if notification_settings.check_updates_seconds == 43200 %} selected{% endif %}>12 hours</option>
-            <option value="86400"{% if notification_settings.check_updates_seconds == 86400 %} selected{% endif %}>1 day</option>
-            {#<option value="259200"{% if notification_settings.check_updates_seconds == 259200 %} selected{% endif %}>3 days</option>#}
-            {#<option value="604800"{% if notification_settings.check_updates_seconds == 604800 %} selected{% endif %}>7 days</option>#}
-           </select>
-           <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-            </svg>
-           </div>
-          </div>
-         </div>
-        </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="check_updates_seconds">Check interval</label>
+       <div class="bsx-ffield">
+        <select id="check_updates_seconds" name="check_updates_seconds" class="bsx-input bsx-w-sel">
+         <option value="3600"{% if notification_settings.check_updates_seconds == 3600 %} selected{% endif %}>1 hour</option>
+         <option value="14400"{% if notification_settings.check_updates_seconds == 14400 %} selected{% endif %}>4 hours</option>
+         <option value="43200"{% if notification_settings.check_updates_seconds == 43200 %} selected{% endif %}>12 hours</option>
+         <option value="86400"{% if notification_settings.check_updates_seconds == 86400 %} selected{% endif %}>1 day</option>
+        </select>
        </div>
-
-       <div>
-        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">Notification Types</h4>
-        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-         <div class="space-y-4">
-
-          <div class="py-2">
-           <div class="flex items-center">
-            <input type="checkbox" id="notifications_new_offers" name="notifications_new_offers" value="true" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-600 dark:border-gray-500"{% if notification_settings.notifications_new_offers %} checked{% endif %}>
-            <label for="notifications_new_offers" class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">New Offers</label>
-           </div>
-           <p class="text-xs text-gray-500 dark:text-gray-400 ml-7 mt-1">Show notifications for new network offers</p>
-          </div>
-
-          <div class="py-2">
-           <div class="flex items-center">
-            <input type="checkbox" id="notifications_new_bids" name="notifications_new_bids" value="true" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-600 dark:border-gray-500"{% if notification_settings.notifications_new_bids %} checked{% endif %}>
-            <label for="notifications_new_bids" class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">New Bids</label>
-           </div>
-           <p class="text-xs text-gray-500 dark:text-gray-400 ml-7 mt-1">Show notifications for new bids on your offers</p>
-          </div>
-
-          <div class="py-2">
-           <div class="flex items-center">
-            <input type="checkbox" id="notifications_bid_accepted" name="notifications_bid_accepted" value="true" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-600 dark:border-gray-500"{% if notification_settings.notifications_bid_accepted %} checked{% endif %}>
-            <label for="notifications_bid_accepted" class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">Bid Accepted</label>
-           </div>
-           <p class="text-xs text-gray-500 dark:text-gray-400 ml-7 mt-1">Show notifications when your bids are accepted</p>
-          </div>
-
-          <div class="py-2">
-           <div class="flex items-center">
-            <input type="checkbox" id="notifications_balance_changes" name="notifications_balance_changes" value="true" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-600 dark:border-gray-500"{% if notification_settings.notifications_balance_changes %} checked{% endif %}>
-            <label for="notifications_balance_changes" class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">Balance Changes</label>
-           </div>
-           <p class="text-xs text-gray-500 dark:text-gray-400 ml-7 mt-1">Show notifications for incoming and outgoing funds</p>
-          </div>
-
-          <div class="py-2">
-           <div class="flex items-center">
-            <input type="checkbox" id="notifications_outgoing_transactions" name="notifications_outgoing_transactions" value="true" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-600 dark:border-gray-500"{% if notification_settings.notifications_outgoing_transactions %} checked{% endif %}>
-            <label for="notifications_outgoing_transactions" class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">Outgoing Transactions</label>
-           </div>
-           <p class="text-xs text-gray-500 dark:text-gray-400 ml-7 mt-1">Show notifications for sent funds</p>
-          </div>
-
-          <div class="py-2">
-           <div class="flex items-center">
-            <input type="checkbox" id="notifications_swap_completed" name="notifications_swap_completed" value="true" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-600 dark:border-gray-500"{% if notification_settings.notifications_swap_completed %} checked{% endif %}>
-            <label for="notifications_swap_completed" class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">Swap Completed</label>
-           </div>
-           <p class="text-xs text-gray-500 dark:text-gray-400 ml-7 mt-1">Show notifications when swaps complete successfully</p>
-          </div>
-
-         </div>
-        </div>
-       </div>
-
-       <div>
-        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">Display Duration</h4>
-        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-         <div>
-          <label for="notifications_duration" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Duration</label>
-          <div class="relative w-48">
-           <select id="notifications_duration" name="notifications_duration" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-            <option value="5"{% if notification_settings.notifications_duration == 5 %} selected{% endif %}>5 seconds</option>
-            <option value="10"{% if notification_settings.notifications_duration == 10 %} selected{% endif %}>10 seconds</option>
-            <option value="15"{% if notification_settings.notifications_duration == 15 %} selected{% endif %}>15 seconds</option>
-            <option value="20"{% if notification_settings.notifications_duration == 20 %} selected{% endif %}>20 seconds</option>
-            <option value="30"{% if notification_settings.notifications_duration == 30 %} selected{% endif %}>30 seconds</option>
-            <option value="60"{% if notification_settings.notifications_duration == 60 %} selected{% endif %}>1 minute</option>
-           </select>
-           <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-            </svg>
-           </div>
-          </div>
-         </div>
-        </div>
-       </div>
-
-       {% if general_settings.debug_ui %}
-       <div>
-        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">Test Notifications</h4>
-        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-         <div class="space-y-3">
-          <button type="button" data-test-notification="all" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-           Test All Notification Types
-          </button>
-          <button type="button" data-test-notification="update" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-           Test Update Notification
-          </button>
-          <button type="button" onclick="testLiveUpdateCheck()" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-           Test Live Update Check
-          </button>
-         </div>
-        </div>
-       </div>
-       {% endif %}
-
-       <div class="flex justify-end mt-6">
-        <button name="apply_notifications" value="Apply" type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-         Apply Changes
-        </button>
-       </div>
-
       </div>
-     </div>
+     </section>
+
+     <section class="bsx-fs">
+      <h5 class="bsx-fs-title">Show notifications for</h5>
+      {% for key, label, help in [
+        ('notifications_new_offers', 'New offers', 'New offers on the network'),
+        ('notifications_new_bids', 'New bids', 'New bids on your offers'),
+        ('notifications_bid_accepted', 'Bid accepted', 'Your bids being accepted'),
+        ('notifications_balance_changes', 'Balance changes', 'Incoming and outgoing funds'),
+        ('notifications_outgoing_transactions', 'Outgoing transactions', 'Funds you send'),
+        ('notifications_swap_completed', 'Swap completed', 'Swaps that complete successfully'),
+      ] %}
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="{{ key }}">{{ label }}</label>
+       <div class="bsx-ffield">
+        <label class="bsx-check" style="margin-top:0.35rem"><input type="checkbox" id="{{ key }}" name="{{ key }}" value="true"{% if notification_settings[key] %} checked{% endif %}> <span class="bsx-muted">{{ help }}</span></label>
+       </div>
+      </div>
+      {% endfor %}
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="notifications_duration">Display for</label>
+       <div class="bsx-ffield">
+        <select id="notifications_duration" name="notifications_duration" class="bsx-input bsx-w-sel">
+         <option value="5"{% if notification_settings.notifications_duration == 5 %} selected{% endif %}>5 seconds</option>
+         <option value="10"{% if notification_settings.notifications_duration == 10 %} selected{% endif %}>10 seconds</option>
+         <option value="15"{% if notification_settings.notifications_duration == 15 %} selected{% endif %}>15 seconds</option>
+         <option value="20"{% if notification_settings.notifications_duration == 20 %} selected{% endif %}>20 seconds</option>
+         <option value="30"{% if notification_settings.notifications_duration == 30 %} selected{% endif %}>30 seconds</option>
+         <option value="60"{% if notification_settings.notifications_duration == 60 %} selected{% endif %}>1 minute</option>
+        </select>
+       </div>
+      </div>
+      {% if general_settings.debug_ui %}
+      <div class="bsx-frow">
+       <span class="bsx-flabel">Test</span>
+       <div class="bsx-ffield bsx-inline">
+        <button type="button" data-test-notification="all" class="bsx-btn bsx-btn-ghost bsx-btn-sm">All notification types</button>
+        <button type="button" data-test-notification="update" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Update notification</button>
+        <button type="button" onclick="testLiveUpdateCheck()" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Live update check</button>
+       </div>
+      </div>
+      {% endif %}
+      <div class="bsx-fsave">
+       <button name="apply_notifications" value="Apply" type="submit" class="bsx-btn bsx-btn-primary">Save settings</button>
+      </div>
+     </section>
 
     </div>
     <input type="hidden" name="formid" value="{{ form_id }}">
@@ -795,66 +564,44 @@
 
   <div class="tab-content{% if current_tab != 'tor' %} hidden{% endif %}" id="tor" role="tabpanel" aria-labelledby="tor-tab">
    <form method="post" id="tor-form">
-    <div class="space-y-6">
-
-     <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl  ">
-      <div class="px-6 py-4 ">
-       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        Tor Configuration
-       </h3>
-      </div>
-
-      <div class="px-6 py-6">
-       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Use Tor Proxy</label>
-         <div class="relative">
-          <select name="usetorproxy" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none">
-           <option {% if tor_settings.use_tor %}selected{% endif %} value="true">Enabled</option>
-           <option {% if not tor_settings.use_tor %}selected{% endif %} value="false">Disabled</option>
-          </select>
-          <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-           <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-           </svg>
-          </div>
-         </div>
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Enable Tor proxy for enhanced privacy</p>
-        </div>
-
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tor Proxy Host</label>
-         <input type="text" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="proxyhost" value="{{ tor_settings.proxy_host }}" placeholder="127.0.0.1">
-        </div>
-
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tor Proxy Port</label>
-         <input type="text" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="proxyport" value="{{ tor_settings.proxy_port }}" placeholder="9050">
-        </div>
-
-        <div>
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tor Control Port</label>
-         <input type="text" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="controlport" value="{{ tor_settings.control_port }}" placeholder="9051">
-        </div>
-
-        <div class="md:col-span-2">
-         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tor Control Password</label>
-         <div class="max-w-md">
-          <input type="password" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="controlpwd" value="{{ tor_settings.control_password }}" placeholder="Enter password">
-         </div>
-         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Password for Tor control interface (optional)</p>
-        </div>
-
-       </div>
-
-       <div class="flex justify-end pt-6  mt-6">
-        <button name="apply_tor" value="Apply" type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-         Apply Changes
-        </button>
+    <div class="bsx-form">
+     <section class="bsx-fs">
+      <h5 class="bsx-fs-title">Tor</h5>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="usetorproxy">Use Tor proxy</label>
+       <div class="bsx-ffield">
+        <select id="usetorproxy" name="usetorproxy" class="bsx-input bsx-w-sel">
+         <option {% if tor_settings.use_tor %}selected{% endif %} value="true">On</option>
+         <option {% if not tor_settings.use_tor %}selected{% endif %} value="false">Off</option>
+        </select>
+        <p class="bsx-fhelp">Routes connections through Tor for privacy.</p>
        </div>
       </div>
-     </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="proxyhost">Proxy</label>
+       <div class="bsx-ffield">
+        <div class="bsx-inline">
+         <input id="proxyhost" type="text" class="bsx-input bsx-grow bsx-mono" name="proxyhost" value="{{ tor_settings.proxy_host }}" placeholder="127.0.0.1" aria-label="Tor proxy host">
+         <input type="text" class="bsx-input bsx-w-port bsx-mono" name="proxyport" value="{{ tor_settings.proxy_port }}" placeholder="9050" aria-label="Tor proxy port">
+        </div>
+        <p class="bsx-fhelp">Host and SOCKS port.</p>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="controlport">Control port</label>
+       <div class="bsx-ffield"><input id="controlport" type="text" class="bsx-input bsx-w-port bsx-mono" name="controlport" value="{{ tor_settings.control_port }}" placeholder="9051"></div>
+      </div>
+      <div class="bsx-frow">
+       <label class="bsx-flabel" for="controlpwd">Control password</label>
+       <div class="bsx-ffield">
+        <input id="controlpwd" type="password" class="bsx-input" name="controlpwd" value="{{ tor_settings.control_password }}" placeholder="Enter password">
+        <p class="bsx-fhelp">Optional.</p>
+       </div>
+      </div>
+      <div class="bsx-fsave">
+       <button name="apply_tor" value="Apply" type="submit" class="bsx-btn bsx-btn-primary">Save settings</button>
+      </div>
+     </section>
     </div>
     <input type="hidden" name="formid" value="{{ form_id }}">
    </form>
