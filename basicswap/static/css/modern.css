@@ -721,3 +721,49 @@ html.dark .bsx-seg button[aria-pressed="true"] {
   .bsx-coinrow { grid-template-columns: 1fr 1fr; }
   .bsx-actions { justify-content: start; }
 }
+
+/* Coin manager Edit panel: compact label | field rows, same section order for every coin */
+.bsx-form { display: flex; flex-direction: column; gap: 0.9rem; font-size: 0.85rem; color: var(--bsx-text); }
+.bsx-form .hidden { display: none !important; }
+.bsx-fs { border: 1px solid var(--bsx-border); border-radius: 10px; padding: 0.15rem 0.9rem; background: var(--bsx-surface); }
+.bsx-fs-title {
+  margin: 0 -0.9rem; padding: 0.45rem 0.9rem;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--bsx-muted); border-bottom: 1px solid var(--bsx-border);
+}
+.bsx-fs-sub { text-transform: none; letter-spacing: 0; font-weight: 500; margin-left: 0.4rem; }
+.bsx-frow {
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 0.25rem 1rem;
+  align-items: start; padding: 0.5rem 0; border-top: 1px solid var(--bsx-border);
+}
+.bsx-fs-title + .bsx-frow, .bsx-fs-title + .bsx-switch > .bsx-frow:first-child { border-top: 0; }
+.bsx-flabel { font-weight: 600; padding-top: 0.4rem; color: var(--bsx-text); }
+.bsx-ffield { min-width: 0; max-width: 560px; }
+.bsx-ffield > .bsx-input:not(.bsx-w-sel):not(.bsx-w-num) { width: 100%; }
+.bsx-ffield > .bsx-chip { margin-top: 0.35rem; }
+.bsx-ffield .bsx-btn-sm { white-space: nowrap; }
+.bsx-fvalue { display: inline-block; padding-top: 0.4rem; font-weight: 500; }
+.bsx-fhelp { margin: 0.25rem 0 0; font-size: 0.75rem; color: var(--bsx-muted); line-height: 1.35; }
+.bsx-fhelp:empty { display: none; }
+.bsx-fhelp-inline { font-size: 0.75rem; color: var(--bsx-muted); margin-left: 0.4rem; }
+.bsx-ferror { font-size: 0.75rem; color: #dc2626; margin-top: 0.25rem; }
+.bsx-inline { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.bsx-between { justify-content: space-between; flex-wrap: nowrap; }
+.bsx-grow { flex: 1 1 auto; min-width: 0; }
+.bsx-w-num { width: 7rem; }
+.bsx-w-port { width: 6.5rem; }
+.bsx-w-sel { width: 14rem; max-width: 100%; }
+.bsx-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; }
+.bsx-check { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.45rem; font-size: 0.78rem; }
+.bsx-check input { margin-top: 0.15rem; }
+.bsx-discovered { border-top: 1px solid var(--bsx-border); padding: 0.6rem 0; }
+.bsx-warnbox { margin: 0.6rem 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--bsx-warn-soft); color: var(--bsx-warn); font-size: 0.8rem; }
+.bsx-btn-warn { background: var(--bsx-warn); color: #fff; border-color: var(--bsx-warn); }
+.bsx-about { border: 1px solid var(--bsx-border); border-radius: 10px; padding: 0.5rem 0.9rem; font-size: 0.8rem; }
+.bsx-about summary { cursor: pointer; color: var(--bsx-muted); font-weight: 600; }
+.bsx-about-body { margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.4rem; color: var(--bsx-text); }
+.bsx-fsave { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; }
+@media (max-width: 700px) {
+  .bsx-frow { grid-template-columns: 1fr; }
+  .bsx-flabel { padding-top: 0; }
+}

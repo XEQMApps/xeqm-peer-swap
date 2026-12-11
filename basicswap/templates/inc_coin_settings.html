@@ -1,411 +1,314 @@
 {# Coin Manager "Edit" panel: storage method + every setting from the old Coins tab.
-   ch = the coin's settings entry (from page_settings "chains"), cmc = the coin manager entry. #}
-<div class="mb-6">
- <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-3">Storage method</h4>
- <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 text-sm">
+   ch = the coin's settings entry (from page_settings "chains"), cmc = the coin manager entry.
+   Sections always appear in the same order; a section is left out when the coin has nothing in it:
+   1 Storage  2 Connection  3 Fees  4 Wallet  5 Pending balance  6 About modes  7 Save #}
+<div class="bsx-form">
+
+ {# ---------- 1. Storage ---------- #}
+ <section class="bsx-fs">
+  <h5 class="bsx-fs-title">Storage</h5>
   {% if cmc.switch_modes and cmc.enabled %}
   <div class="bsx-switch" data-switch="{{ cmc.name }}">
-   <div class="flex flex-wrap items-center gap-2">
-    <select name="newmode_{{ cmc.name }}" class="bsx-input" data-switch-select data-current="{{ cmc.mode }}" aria-label="{{ cmc.display_name }} storage method">
-     {% for m in cmc.switch_modes %}
-     <option value="{{ m.value }}" {% if m.value == cmc.mode %}selected{% endif %} {% if m.blocked %}disabled{% endif %}>{{ m.label }}{% if m.estimate %} · {{ m.estimate }}{% endif %}{% if m.blocked %} (needs re-download){% endif %}</option>
-     {% endfor %}
-    </select>
-    <button type="submit" name="set_mode" value="{{ cmc.name }}" class="bsx-btn bsx-btn-primary bsx-btn-sm" data-switch-apply disabled
-      data-confirm="Change {{ cmc.display_name }}'s storage method? BasicSwap will restart to apply it.">Switch storage</button>
+   <div class="bsx-frow">
+    <label class="bsx-flabel" for="newmode_{{ cmc.name }}">Storage method</label>
+    <div class="bsx-ffield">
+     <div class="bsx-inline">
+      <select id="newmode_{{ cmc.name }}" name="newmode_{{ cmc.name }}" class="bsx-input bsx-grow" data-switch-select data-current="{{ cmc.mode }}">
+       {% for m in cmc.switch_modes %}
+       <option value="{{ m.value }}" {% if m.value == cmc.mode %}selected{% endif %} {% if m.blocked %}disabled{% endif %}>{{ m.label }}{% if m.estimate %} · {{ m.estimate }}{% endif %}{% if m.blocked %} (needs re-download){% endif %}</option>
+       {% endfor %}
+      </select>
+      <button type="submit" name="set_mode" value="{{ cmc.name }}" class="bsx-btn bsx-btn-primary bsx-btn-sm" data-switch-apply disabled
+        data-confirm="Change {{ cmc.display_name }}'s storage method? BasicSwap will restart to apply it.">Switch storage</button>
+     </div>
+     <p class="bsx-fhelp" data-switch-hint></p>
+    </div>
    </div>
-   <div class="grid grid-cols-3 gap-2 mt-2" data-switch-remote style="display:none">
-    <input type="text" name="swremotehost_{{ cmc.name }}" value="{{ cmc.remote_host_saved or '' }}" placeholder="node.example.com" class="bsx-input col-span-2" aria-label="{{ cmc.display_name }} remote node host">
-    <input type="number" name="swremoteport_{{ cmc.name }}" value="{{ cmc.remote_port_saved or '' }}" placeholder="{{ cmc.remote_port_hint }}" class="bsx-input" aria-label="{{ cmc.display_name }} remote node port">
-    <label class="col-span-3 inline-flex items-center gap-2 text-xs bsx-muted">
-     <input type="checkbox" name="swtrustremote_{{ cmc.name }}" value="true" class="rounded"> I run this node (trusted)
-    </label>
-    {% if cmc.chain_db_size %}
-    <label class="col-span-3 flex items-start gap-2 text-xs bsx-text">
-     <input type="checkbox" name="swdeletechain_{{ cmc.name }}" value="true" class="rounded mt-0.5" data-switch-delete>
-     <span>Delete the local blockchain to free <strong>{{ cmc.chain_db_size }}</strong>.<span class="bsx-muted"> Wallets are kept; switching back means downloading it again.</span></span>
-    </label>
-    {% endif %}
+   <div data-switch-remote style="display:none">
+    <div class="bsx-frow">
+     <label class="bsx-flabel">Remote node</label>
+     <div class="bsx-ffield">
+      <div class="bsx-inline">
+       <input type="text" name="swremotehost_{{ cmc.name }}" value="{{ cmc.remote_host_saved or '' }}" placeholder="node.example.com" class="bsx-input bsx-grow" aria-label="{{ cmc.display_name }} remote node host">
+       <input type="number" name="swremoteport_{{ cmc.name }}" value="{{ cmc.remote_port_saved or '' }}" placeholder="{{ cmc.remote_port_hint }}" class="bsx-input bsx-w-port" aria-label="{{ cmc.display_name }} remote node port">
+      </div>
+      <label class="bsx-check"><input type="checkbox" name="swtrustremote_{{ cmc.name }}" value="true"> I run this node (trusted)</label>
+      {% if cmc.chain_db_size %}
+      <label class="bsx-check"><input type="checkbox" name="swdeletechain_{{ cmc.name }}" value="true" data-switch-delete>
+       <span>Delete the local blockchain to free <strong>{{ cmc.chain_db_size }}</strong>.<span class="bsx-muted"> Wallets are kept; switching back means downloading it again.</span></span></label>
+      {% endif %}
+     </div>
+    </div>
    </div>
-   <div class="text-xs bsx-muted mt-2" data-switch-hint></div>
   </div>
   {% elif ch.supports_electrum and ch.connection_type %}
-  <label class="block text-xs bsx-muted mb-1">Connection type</label>
-            <div class="relative">
-             <select class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="connection_type_{{ ch.name }}" data-original-value="{{ ch.connection_type }}">
-              <option value="rpc" {% if ch.connection_type == 'rpc' %} selected{% endif %}>Full Node (RPC)</option>
-              <option value="electrum" {% if ch.connection_type == 'electrum' %} selected{% endif %}>Light Wallet (Electrum)</option>
-             </select>
-             <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-              <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-              </svg>
-             </div>
-            </div>
-  <p class="text-xs bsx-muted mt-2">Saved with <strong>Save settings</strong> below. Before switching, BasicSwap shows what happens to the funds in the current wallet.</p>
-  {% if cmc.prune_kind == 'mb' %}
-  <div class="flex items-center gap-2 mt-3">
-   <label class="text-xs bsx-muted">Prune target</label>
-   <input type="number" min="0" step="50" name="prunemb_{{ cmc.name }}" value="{{ cmc.prune_mb }}" class="bsx-input w-28" aria-label="{{ cmc.display_name }} prune target in MB">
-   <span class="bsx-muted">MB</span>
-   <button type="submit" name="set_prune" value="{{ cmc.name }}" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Apply prune target</button>
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="connection_type_{{ ch.name }}">Storage method</label>
+   <div class="bsx-ffield">
+    <select id="connection_type_{{ ch.name }}" class="bsx-input bsx-grow" name="connection_type_{{ ch.name }}" data-original-value="{{ ch.connection_type }}">
+     <option value="rpc" {% if ch.connection_type == 'rpc' %} selected{% endif %}>Full node (RPC)</option>
+     <option value="electrum" {% if ch.connection_type == 'electrum' %} selected{% endif %}>Light wallet (Electrum)</option>
+    </select>
+    <p class="bsx-fhelp">Applied with <strong>Save settings</strong>. Before switching, BasicSwap shows what happens to funds in the current wallet.</p>
+   </div>
   </div>
-  {% endif %}
-  {% elif cmc.prune_kind == 'mb' %}
-  <div class="flex items-center gap-2">
-   <span class="bsx-text">{{ cmc.mode_label }}.</span>
-   <label class="text-xs bsx-muted ml-2">Prune target</label>
-   <input type="number" min="0" step="50" name="prunemb_{{ cmc.name }}" value="{{ cmc.prune_mb }}" class="bsx-input w-28" aria-label="{{ cmc.display_name }} prune target in MB">
-   <span class="bsx-muted">MB</span>
-   <button type="submit" name="set_prune" value="{{ cmc.name }}" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Apply</button>
-  </div>
-  <div class="text-xs bsx-muted mt-1">Block data kept on disk. Minimum {{ cm.min_prune_mb }}{% if cmc.mode == 'full' %}; 0 keeps the whole chain{% endif %}.</div>
-  {% elif cmc.mode == 'web3' %}
-  <span class="bsx-text">{{ cmc.mode_label }}.</span> <span class="bsx-muted">Nothing is stored locally; choose the RPC endpoint below.</span>
   {% else %}
-  <span class="bsx-text">{{ cmc.mode_label }}.</span> <span class="bsx-muted">{% if cmc.required %}Required: every wallet is derived from this coin's seed.{% else %}This coin's node doesn't support pruning.{% endif %}</span>
+  <div class="bsx-frow">
+   <span class="bsx-flabel">Storage method</span>
+   <div class="bsx-ffield">
+    <span class="bsx-fvalue">{{ cmc.mode_label }}</span>
+    <p class="bsx-fhelp">{% if cmc.mode == 'web3' %}Nothing is stored locally; the RPC endpoint is set under Connection.{% elif cmc.required %}Required: every wallet is derived from this coin's seed.{% elif cmc.prune_kind != 'mb' %}This coin's node doesn't support pruning.{% endif %}</p>
+   </div>
+  </div>
   {% endif %}
+  {% if cmc.prune_kind == 'mb' %}
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="prunemb_{{ cmc.name }}">Prune target</label>
+   <div class="bsx-ffield">
+    <div class="bsx-inline">
+     <input type="number" min="0" step="50" id="prunemb_{{ cmc.name }}" name="prunemb_{{ cmc.name }}" value="{{ cmc.prune_mb }}" class="bsx-input bsx-w-num">
+     <span class="bsx-muted">MB</span>
+     <button type="submit" name="set_prune" value="{{ cmc.name }}" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Apply prune target</button>
+    </div>
+    <p class="bsx-fhelp">Block data kept on disk. Minimum {{ cm.min_prune_mb }}{% if cmc.mode == 'full' %}; 0 keeps the whole chain{% endif %}.</p>
+   </div>
+  </div>
+  {% endif %}
+ </section>
+
+ {# ---------- 2. Connection ---------- #}
+ {% if ch.name in ('wownero', 'monero', 'xeqm') %}
+ {# Node host / manage-daemon are owned by Storage above; passed through unchanged on save. #}
+ <input type="hidden" name="managedaemon_{{ ch.name }}" value="{{ 'true' if ch.manage_daemon else 'false' }}">
+ <input type="hidden" name="rpchost_{{ ch.name }}" value="{{ ch.rpchost }}">
+ <input type="hidden" name="rpcport_{{ ch.name }}" value="{{ ch.rpcport }}">
+ <section class="bsx-fs">
+  <h5 class="bsx-fs-title">Connection</h5>
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="autosetdaemon_{{ ch.name }}">Auto-select node</label>
+   <div class="bsx-ffield">
+    <select id="autosetdaemon_{{ ch.name }}" class="bsx-input bsx-w-sel" name="autosetdaemon_{{ ch.name }}">
+     <option value="true" {% if ch.autosetdaemon==true %} selected{% endif %}>On</option>
+     <option value="false" {% if ch.autosetdaemon==false %} selected{% endif %}>Off</option>
+    </select>
+    <p class="bsx-fhelp">Picks a responsive node from the list below.</p>
+   </div>
+  </div>
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="remotedaemonurls_{{ ch.name }}">Trusted public nodes</label>
+   <div class="bsx-ffield">
+    <textarea id="remotedaemonurls_{{ ch.name }}" class="bsx-input bsx-mono" placeholder="node.xmr.to:18081&#10;node2.xmr.to:18081" name="remotedaemonurls_{{ ch.name }}" rows="8">{{ ch.remotedaemonurls }}</textarea>
+    <p class="bsx-fhelp">One host:port per line. Used when auto-select is on.</p>
+   </div>
+  </div>
+ </section>
+ {% elif ch.is_evm %}
+ <section class="bsx-fs">
+  <h5 class="bsx-fs-title">Connection</h5>
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="rpc_url_{{ ch.name }}">JSON-RPC URL</label>
+   <div class="bsx-ffield">
+    <input id="rpc_url_{{ ch.name }}" type="text" class="bsx-input bsx-mono" name="rpc_url_{{ ch.name }}" value="{{ ch.rpc_url }}" placeholder="http://127.0.0.1:8545">
+   </div>
+  </div>
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="autosetdaemon_{{ ch.name }}">Auto-select node</label>
+   <div class="bsx-ffield">
+    <select id="autosetdaemon_{{ ch.name }}" class="bsx-input bsx-w-sel" name="autosetdaemon_{{ ch.name }}">
+     <option value="true" {% if ch.autosetdaemon %} selected{% endif %}>On</option>
+     <option value="false" {% if not ch.autosetdaemon %} selected{% endif %}>Off</option>
+    </select>
+    <p id="rpc-node-error-{{ ch.name }}" class="hidden bsx-ferror" role="alert"></p>
+   </div>
+  </div>
+  <div class="bsx-frow">
+   <span class="bsx-flabel">Nodes</span>
+   <div class="bsx-ffield rpc-nodes" data-coin="{{ ch.name }}" data-nodes="{{ ch.rpc_nodes | tojson | forceescape }}">
+    <div class="bsx-inline bsx-between">
+     <p class="bsx-fhelp" style="margin:0">Click a node to health-check it. <strong>Failover</strong> switches to it when the node in use stops answering; <strong>Use</strong> makes it the node in use.</p>
+     <button type="button" class="rpc-check-all bsx-btn bsx-btn-ghost bsx-btn-sm"><span class="rpc-check-all-label">Check all</span></button>
+    </div>
+    <ul class="rpc-node-list space-y-2 mt-2"></ul>
+    <p class="rpc-node-empty hidden bsx-fhelp"><em>No nodes configured.</em></p>
+    <div class="bsx-inline mt-2">
+     <input type="text" class="rpc-node-add-input bsx-input bsx-grow bsx-mono" placeholder="https://ethereum-rpc.publicnode.com" aria-label="Add {{ ch.name }} node URL">
+     <button type="button" class="rpc-node-add-btn bsx-btn bsx-btn-ghost bsx-btn-sm">Add</button>
+    </div>
+   </div>
+  </div>
+ </section>
+ {% elif ch.supports_electrum %}
+ <section id="electrum-section-{{ ch.name }}" class="bsx-fs {% if ch.connection_type != 'electrum' %}hidden{% endif %}"
+          data-default-clearnet="{{ ch.clearnet_servers_text }}"
+          data-default-onion="{{ ch.onion_servers_text }}">
+  <h5 class="bsx-fs-title">Connection <span class="bsx-fs-sub">Electrum servers</span></h5>
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="electrum_clearnet_{{ ch.name }}">Clearnet servers</label>
+   <div class="bsx-ffield">
+    <textarea class="bsx-input bsx-mono" name="electrum_clearnet_{{ ch.name }}" id="electrum_clearnet_{{ ch.name }}" rows="8" placeholder="electrum.blockstream.info:50002&#10;electrum.emzy.de:50002">{% if ch.connection_type == 'electrum' %}{{ ch.clearnet_servers_text }}{% endif %}</textarea>
+    <p class="bsx-fhelp">One per line: host:port[:s|t]. SSL unless :t is given; IPv6 as [addr]:port.</p>
+   </div>
+  </div>
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="electrum_onion_{{ ch.name }}">Tor (.onion) servers</label>
+   <div class="bsx-ffield">
+    <textarea class="bsx-input bsx-mono" name="electrum_onion_{{ ch.name }}" id="electrum_onion_{{ ch.name }}" rows="8" placeholder="explorerzyd...onion:110&#10;lksvbmwwi2b...onion:50001">{% if ch.connection_type == 'electrum' %}{{ ch.onion_servers_text }}{% endif %}</textarea>
+    <p class="bsx-fhelp">One per line. Used when Tor is enabled.</p>
+   </div>
+  </div>
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="max_electrum_servers_{{ ch.name }}">Servers kept connected</label>
+   <div class="bsx-ffield">
+    <div class="bsx-inline bsx-between">
+     <input type="number" name="max_electrum_servers_{{ ch.name }}" id="max_electrum_servers_{{ ch.name }}" value="{{ ch.max_electrum_servers }}" min="1" step="1" class="bsx-input bsx-w-num" placeholder="{{ ch.max_electrum_servers_default }}">
+     <button type="button" class="discover-servers-btn bsx-btn bsx-btn-ghost bsx-btn-sm" data-coin="{{ ch.name }}">Discover servers</button>
+    </div>
+   </div>
+  </div>
+  {% if general_settings.debug %}
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="gap_limit_{{ ch.name }}">Address gap limit</label>
+   <div class="bsx-ffield">
+    <input type="number" id="gap_limit_{{ ch.name }}" name="gap_limit_{{ ch.name }}" value="{{ ch.address_gap_limit }}" min="5" max="100" class="bsx-input bsx-w-num" placeholder="50">
+    <p class="bsx-fhelp">5–100. Consecutive unfunded addresses to scan; raise it if you generated many unused addresses.</p>
+   </div>
+  </div>
+  {% endif %}
+  <div id="discovered-servers-{{ ch.name }}" class="hidden bsx-discovered">
+   <div class="bsx-inline bsx-between">
+    <strong class="text-sm">Discovered servers</strong>
+    <button type="button" class="close-discovered-btn bsx-btn bsx-btn-ghost bsx-btn-sm" data-coin="{{ ch.name }}" aria-label="Close">✕</button>
+   </div>
+   <div id="discovered-list-{{ ch.name }}" class="space-y-1 max-h-64 overflow-y-auto mt-2">
+    <div class="bsx-fhelp">Click "Discover servers" to find available servers…</div>
+   </div>
+  </div>
+ </section>
+ {% endif %}
+
+ {# ---------- 3. Fees ---------- #}
+ <section class="bsx-fs">
+  <h5 class="bsx-fs-title">Fees</h5>
+  {% if ch.name in ('wownero', 'monero') %}
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="fee_priority_{{ ch.name }}">Fee priority</label>
+   <div class="bsx-ffield">
+    <select id="fee_priority_{{ ch.name }}" class="bsx-input bsx-w-sel" name="fee_priority_{{ ch.name }}">
+     <option value="0" {% if ch.fee_priority==0 %} selected{% endif %}>Auto</option>
+     <option value="1" {% if ch.fee_priority==1 %} selected{% endif %}>Slow</option>
+     <option value="2" {% if ch.fee_priority==2 %} selected{% endif %}>Normal</option>
+     <option value="3" {% if ch.fee_priority==3 %} selected{% endif %}>Fast</option>
+    </select>
+   </div>
+  </div>
+  {% elif ch.is_evm %}
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="max_fee_gwei_{{ ch.name }}">Max fee per gas</label>
+   <div class="bsx-ffield">
+    <div class="bsx-inline">
+     <input id="max_fee_gwei_{{ ch.name }}" type="number" step="any" min="0" class="bsx-input bsx-w-num" name="max_fee_gwei_{{ ch.name }}" value="{{ ch.max_fee_gwei }}" placeholder="No cap">
+     <span class="bsx-muted">gwei</span>
+    </div>
+    <p class="bsx-fhelp">Transactions wait while the network fee is above this. Blank restores the default.</p>
+   </div>
+  </div>
+  {% else %}
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="conf_target_{{ ch.name }}">Confirmation target</label>
+   <div class="bsx-ffield">
+    <div class="bsx-inline">
+     <input id="conf_target_{{ ch.name }}" type="number" class="bsx-input bsx-w-num" name="conf_target_{{ ch.name }}" min="1" max="32" value="{{ ch.conf_target }}" placeholder="6">
+     <span class="bsx-muted">blocks (1–32)</span>
+    </div>
+   </div>
+  </div>
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="fee_extra_percent_{{ ch.name }}">Offer fee increase</label>
+   <div class="bsx-ffield">
+    <div class="bsx-inline">
+     <input id="fee_extra_percent_{{ ch.name }}" type="number" class="bsx-input bsx-w-num" name="fee_extra_percent_{{ ch.name }}" min="0" max="100" value="{{ ch.fee_extra_percent }}" placeholder="0">
+     <span class="bsx-muted">% (0–100)</span>
+    </div>
+   </div>
+  </div>
+  {% endif %}
+  {% if ch.name == 'particl' %}
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="rct_ring_size_{{ ch.name }}">Anon tx ring size</label>
+   <div class="bsx-ffield">
+    <div class="bsx-inline">
+     <input id="rct_ring_size_{{ ch.name }}" type="number" class="bsx-input bsx-w-num" name="rct_ring_size_{{ ch.name }}" min="3" max="32" value="{{ ch.anon_tx_ring_size }}" placeholder="12">
+     <span class="bsx-muted">3–32</span>
+    </div>
+   </div>
+  </div>
+  {% endif %}
+ </section>
+
+ {# ---------- 4. Wallet ---------- #}
+ <section class="bsx-fs">
+  <h5 class="bsx-fs-title">Wallet</h5>
+  <div class="bsx-frow">
+   <label class="bsx-flabel" for="lookups_{{ ch.name }}">Chain lookups</label>
+   <div class="bsx-ffield">
+    <select id="lookups_{{ ch.name }}" class="bsx-input bsx-w-sel" name="lookups_{{ ch.name }}">
+     <option value="local" {% if ch.lookups=='local' %} selected{% endif %}>Local node</option>
+     <option value="explorer" {% if ch.lookups=='explorer' %} selected{% endif %}>Explorer</option>
+    </select>
+   </div>
+  </div>
+  {% if ch.manage_wallet_daemon is defined %}
+  <div class="bsx-frow">
+   <span class="bsx-flabel">Manage wallet daemon</span>
+   <div class="bsx-ffield"><span class="bsx-fvalue">{{ ch.manage_wallet_daemon }}</span> <span class="bsx-fhelp-inline">read-only</span></div>
+  </div>
+  {% endif %}
+  <div class="bsx-frow">
+   <span class="bsx-flabel">Altruistic (mercy tx)</span>
+   <div class="bsx-ffield">
+    {% if ch.altruistic %}<span class="bsx-chip bsx-chip-good">On</span>{% else %}<span class="bsx-chip">Off</span>{% endif %}
+    <span class="bsx-fhelp-inline">read-only</span>
+   </div>
+  </div>
+ </section>
+
+ {# ---------- 5. Pending balance (only after switching away from Electrum) ---------- #}
+ {% if ch.supports_electrum %}
+ <section id="fund-transfer-section-{{ ch.name }}" class="bsx-fs hidden">
+  {% if ch.lite_wallet_balance %}
+  <h5 class="bsx-fs-title">Pending balance</h5>
+  <div class="bsx-warnbox">
+   <p><strong>Light wallet balance detected</strong></p>
+   <p>Confirmed: {{ "%.8f"|format(ch.lite_wallet_balance.confirmed) }} {{ ch.display_name }}</p>
+   {% if ch.lite_wallet_balance.unconfirmed > 0 %}
+   <p>Unconfirmed: {{ "%.8f"|format(ch.lite_wallet_balance.unconfirmed) }} {{ ch.display_name }}</p>
+   {% endif %}
+   <p class="bsx-fhelp">{% if ch.lite_wallet_balance.is_pending_sweep %}Sweep pending: waiting for confirmations…{% else %}These funds will be swept to your RPC wallet automatically.{% endif %}</p>
+   {% if ch.lite_wallet_balance.confirmed > 0 %}
+   <button type="submit" name="force_sweep_{{ ch.name }}" value="1" class="bsx-btn bsx-btn-sm bsx-btn-warn mt-2" onclick="return confirm('Sweep {{ '%.8f'|format(ch.lite_wallet_balance.confirmed) }} {{ ch.display_name }} to your RPC wallet now? Network fee will apply.');">Force sweep now</button>
+   {% endif %}
+  </div>
+  {% endif %}
+ </section>
+ {% endif %}
+
+ {# ---------- 6. About modes ---------- #}
+ {% if ch.supports_electrum %}
+ <details class="bsx-about">
+  <summary>About light wallet and full node modes</summary>
+  <div class="bsx-about-body">
+   <p><strong>Light wallet (Electrum):</strong> no blockchain download; connects to external Electrum servers. Uses BIP84 native SegWit addresses and gives you an extended private key (zprv) for external wallets. Best for fresh installs and low storage.</p>
+   <p><strong>Full node (RPC):</strong> most private; your node validates everything. Adds coin control, RBF, CPFP, raw transactions, legacy address types{% if ch.name == 'litecoin' %} and MWEB{% endif %}.</p>
+   <p><strong>Switching:</strong> both modes share the same seed. Going to light, save the BIP84 key shown. Going to full node, funds on light wallet addresses are transferred (network fee applies).</p>
+   <p class="bsx-ferror"><strong>Finish all active swaps before switching.</strong>{% if ch.name == 'litecoin' %} MWEB isn't supported in light wallet mode.{% endif %} With Tor enabled, Electrum connections go through Tor.</p>
+  </div>
+ </details>
+ {% endif %}
+
+ {# ---------- 7. Save ---------- #}
+ <div class="bsx-fsave">
+  <span class="bsx-fhelp-inline">Storage changes use their own button above; everything else is saved here.</span>
+  <button name="apply_{{ ch.name }}" value="Apply" type="submit" class="bsx-btn bsx-btn-primary">Save settings</button>
  </div>
+
 </div>
-
-
-        {% if ch.name in ('wownero', 'monero', 'xeqm') %}
-        {# Node host / manage-daemon are owned by Storage method above; passed through unchanged on save. #}
-        <input type="hidden" name="managedaemon_{{ ch.name }}" value="{{ 'true' if ch.manage_daemon else 'false' }}">
-        {% endif %}
-
-        {% if ch.supports_electrum %}
-        <div class="mb-6">
-         <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">
-          Mode Information
-         </h4>
-
-         <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 space-y-4">
-
-          <div>
-           <p class="text-xs font-medium text-gray-900 dark:text-white mb-1">Light Wallet Mode (Electrum):</p>
-           <ul class="text-xs text-gray-700 dark:text-gray-200 space-y-0.5 ml-3">
-            <li>• No blockchain download needed - connect via external Electrum servers</li>
-            <li>• Uses BIP84 derivation (native SegWit) - lower fees, modern addresses (bc1q.../ltc1q...)</li>
-            <li>• You receive an extended private key (zprv/...) that can be imported into external wallets</li>
-            <li>• Best for: fresh installs, low storage, quick setup, mobile-friendly</li>
-           </ul>
-          </div>
-
-          <div>
-           <p class="text-xs font-medium text-gray-900 dark:text-white mb-1">Full Node Mode (RPC):</p>
-           <ul class="text-xs text-gray-700 dark:text-gray-200 space-y-0.5 ml-3">
-            <li>• Maximum privacy - no external servers, your node validates everything</li>
-            <li>• More wallet features: coin control, RBF, CPFP, raw transactions</li>
-            <li>• Supports legacy address types and coin-specific features (e.g. MWEB for LTC)</li>
-            <li>• Best for: existing node users, power users, maximum control</li>
-           </ul>
-          </div>
-
-          <div>
-           <p class="text-xs font-medium text-gray-900 dark:text-white mb-1">When switching modes:</p>
-           <ul class="text-xs text-gray-700 dark:text-gray-200 space-y-0.5 ml-3">
-            <li>• To Light: Save your BIP84 key shown during switch (for external wallet import)</li>
-            <li>• To Full Node: Funds on light wallet addresses must be transferred (network fee applies)</li>
-            <li>• Both modes share the same seed - switching is safe, just save keys when shown</li>
-           </ul>
-          </div>
-
-          <div class="pt-2 border-t border-gray-200 dark:border-gray-600">
-           <p class="text-xs text-red-600 dark:text-red-400"><strong>Active Swaps:</strong> Complete all swaps before switching modes.</p>
-           {% if ch.name == 'litecoin' %}
-           <p class="text-xs text-gray-700 dark:text-gray-200 mt-1"><strong>MWEB:</strong> Not supported in light wallet mode.</p>
-           {% endif %}
-           <p class="text-xs text-purple-600 dark:text-purple-400 mt-1"><strong>If TOR enabled:</strong> Electrum connections routed through TOR.</p>
-          </div>
-
-         </div>
-        </div>
-
-        {% if ch.supports_electrum %}
-        <div id="electrum-section-{{ ch.name }}" class="mb-6 {% if ch.connection_type != 'electrum' %}hidden{% endif %}"
-             data-default-clearnet="{{ ch.clearnet_servers_text }}"
-             data-default-onion="{{ ch.onion_servers_text }}">
-         <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">
-          Electrum Servers
-         </h4>
-
-         <div class="mb-6">
-          <h5 class="text-xs font-medium text-gray-600 dark:text-gray-400 mb-3">Clearnet</h5>
-          <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-           <textarea class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none font-mono" name="electrum_clearnet_{{ ch.name }}" id="electrum_clearnet_{{ ch.name }}" rows="3" placeholder="electrum.blockstream.info:50002&#10;electrum.emzy.de:50002">{% if ch.connection_type == 'electrum' %}{{ ch.clearnet_servers_text }}{% endif %}</textarea>
-           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">One per line. Format: host:port[:s|t] - SSL unless :t is given. IPv6 as [addr]:port</p>
-          </div>
-         </div>
-
-         <div class="mb-4 pt-2">
-          <h5 class="text-xs font-medium text-gray-600 dark:text-gray-400 mb-3">TOR (.onion)</h5>
-          <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-           <textarea class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none font-mono text-xs" name="electrum_onion_{{ ch.name }}" id="electrum_onion_{{ ch.name }}" rows="3" placeholder="explorerzyd...onion:110&#10;lksvbmwwi2b...onion:50001">{% if ch.connection_type == 'electrum' %}{{ ch.onion_servers_text }}{% endif %}</textarea>
-           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">One per line. Used when TOR is enabled.</p>
-          </div>
-         </div>
-
-         <div class="mb-4 pt-2">
-          <h5 class="text-xs font-medium text-gray-600 dark:text-gray-400 mb-3">Kept Connected</h5>
-          <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-           <input type="number" name="max_electrum_servers_{{ ch.name }}" id="max_electrum_servers_{{ ch.name }}" value="{{ ch.max_electrum_servers }}" min="1" step="1" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-24 p-2.5 focus:ring-1 focus:outline-none" placeholder="{{ ch.max_electrum_servers_default }}">
-          </div>
-         </div>
-
-         <!-- Discover Servers Button -->
-         <div class="mb-4 flex justify-end">
-          <button type="button" class="discover-servers-btn inline-flex items-center px-3 py-1.5 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-md transition-colors focus:outline-none focus:ring-0" data-coin="{{ ch.name }}">
-           Discover {{ ch.name }} electrum servers
-          </button>
-         </div>
-
-         <!-- Discovered Servers Panel -->
-         <div id="discovered-servers-{{ ch.name }}" class="hidden mb-4">
-          <div class="bg-gray-50 dark:bg-gray-700 rounded-xl overflow-hidden">
-           <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-600">
-            <h5 class="text-sm font-semibold text-gray-900 dark:text-white">
-             Discovered Servers
-            </h5>
-            <button type="button" class="close-discovered-btn text-gray-400 hover:text-gray-600 dark:text-gray-300 dark:hover:text-white transition-colors" data-coin="{{ ch.name }}">
-             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-             </svg>
-            </button>
-           </div>
-           <div class="px-6 py-4">
-            <div id="discovered-list-{{ ch.name }}" class="space-y-1 max-h-64 overflow-y-auto">
-             <div class="text-sm text-gray-500 dark:text-gray-400">Click "Discover Servers" to find available servers...</div>
-            </div>
-           </div>
-          </div>
-         </div>
-
-        </div>
-
-        <div id="fund-transfer-section-{{ ch.name }}" class="mb-6 hidden">
-         {% if ch.lite_wallet_balance %}
-         <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">
-          Pending Balance
-         </h4>
-         <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-          <div class="p-3 bg-orange-50 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-700 rounded-lg">
-           <p class="text-sm font-medium text-orange-800 dark:text-orange-200 mb-2">
-            <svg class="inline w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
-            Light Wallet Balance Detected
-           </p>
-           <div class="text-xs text-orange-700 dark:text-orange-300 space-y-1">
-            <p><strong>Confirmed:</strong> {{ "%.8f"|format(ch.lite_wallet_balance.confirmed) }} {{ ch.display_name }}</p>
-            {% if ch.lite_wallet_balance.unconfirmed > 0 %}
-            <p><strong>Unconfirmed:</strong> {{ "%.8f"|format(ch.lite_wallet_balance.unconfirmed) }} {{ ch.display_name }}</p>
-            {% endif %}
-            <p class="text-xs text-orange-600 dark:text-orange-400 mt-2">
-             {% if ch.lite_wallet_balance.is_pending_sweep %}
-             <span class="inline-flex items-center"><svg class="animate-spin h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Sweep pending - waiting for confirmations...</span>
-             {% else %}
-             These funds will be swept to your RPC wallet automatically.
-             {% endif %}
-            </p>
-            {% if ch.lite_wallet_balance.confirmed > 0 %}
-            <div class="mt-3">
-             <button type="submit" name="force_sweep_{{ ch.name }}" value="1" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-white bg-orange-600 hover:bg-orange-700 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 dark:focus:ring-offset-gray-800" onclick="return confirm('Sweep {{ '%.8f'|format(ch.lite_wallet_balance.confirmed) }} {{ ch.display_name }} to your RPC wallet now? Network fee will apply.');">
-              <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-              Force Sweep Now
-             </button>
-            </div>
-            {% endif %}
-           </div>
-          </div>
-         </div>
-         {% endif %}
-
-         {% if general_settings.debug %}
-         <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4 {% if ch.lite_wallet_balance %}mt-6{% endif %}">
-          Advanced
-         </h4>
-         <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-          <div>
-           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Address Gap Limit</label>
-           <div class="flex items-center">
-            <input type="number" name="gap_limit_{{ ch.name }}" value="{{ ch.address_gap_limit }}" min="5" max="100" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-24 p-2.5 focus:ring-1 focus:outline-none" placeholder="50">
-            <span class="ml-2 text-xs text-gray-500 dark:text-gray-400">(5-100)</span>
-           </div>
-           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Number of consecutive unfunded addresses to scan. Increase if you generated many unused addresses.</p>
-          </div>
-         </div>
-         {% endif %}
-        </div>
-        {% endif %}
-        {% endif %}
-
-        {% if ch.name in ('wownero', 'monero', 'xeqm') %}
-        <div class="mb-6">
-         <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">
-          Remote node list
-         </h4>
-
-         <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-          <input type="hidden" name="rpchost_{{ ch.name }}" value="{{ ch.rpchost }}">
-          <input type="hidden" name="rpcport_{{ ch.name }}" value="{{ ch.rpcport }}">
-
-          <div class="mb-4">
-           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Automatically Select Daemon</label>
-           <div class="relative">
-            <select class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="autosetdaemon_{{ ch.name }}">
-             <option value="true" {% if ch.autosetdaemon==true %} selected{% endif %}>True</option>
-             <option value="false" {% if ch.autosetdaemon==false %} selected{% endif %}>False</option>
-            </select>
-            <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-             <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-             </svg>
-            </div>
-           </div>
-          </div>
-
-          <div>
-           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Trusted Public Nodes</label>
-           <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">List trusted public nodes to use if "Automatically Select Daemon" is enabled (one per line)</p>
-           <textarea class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" placeholder="node.xmr.to:18081&#10;node2.xmr.to:18081" name="remotedaemonurls_{{ ch.name }}" rows="4">{{ ch.remotedaemonurls }}</textarea>
-          </div>
-         </div>
-        </div>
-        {% endif %}
-
-        <div class="mb-6">
-         <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">
-          Advanced Settings
-         </h4>
-
-         <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Chain Lookups</label>
-            <div class="relative">
-             <select class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="lookups_{{ ch.name }}">
-              <option value="local" {% if ch.lookups=='local' %} selected{% endif %}>Local Node</option>
-              <option value="explorer" {% if ch.lookups=='explorer' %} selected{% endif %}>Explorer</option>
-             </select>
-             <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-              <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-              </svg>
-             </div>
-            </div>
-           </div>
-
-           {% if ch.manage_wallet_daemon is defined %}
-           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Manage Wallet Daemon</label>
-            <div class="px-3 py-2 bg-gray-100 dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-lg text-sm text-gray-900 dark:text-gray-100">
-             {{ ch.manage_wallet_daemon }}
-            </div>
-           </div>
-           {% endif %}
-
-           {% if ch.name in ('wownero', 'monero') %}
-           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Transaction Fee Priority</label>
-            <div class="relative">
-             <select class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="fee_priority_{{ ch.name }}">
-              <option value="0" {% if ch.fee_priority==0 %} selected{% endif %}>Auto</option>
-              <option value="1" {% if ch.fee_priority==1 %} selected{% endif %}>Slow</option>
-              <option value="2" {% if ch.fee_priority==2 %} selected{% endif %}>Normal</option>
-              <option value="3" {% if ch.fee_priority==3 %} selected{% endif %}>Fast</option>
-             </select>
-             <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-              <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-              </svg>
-             </div>
-            </div>
-           </div>
-           {% elif not ch.is_evm %}
-           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Blocks Confirmed Target</label>
-            <input type="number" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="conf_target_{{ ch.name }}" min="1" max="32" value="{{ ch.conf_target }}" placeholder="6">
-           </div>
-           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Offer Fee Rate Increase (%)</label>
-            <input type="number" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="fee_extra_percent_{{ ch.name }}" min="0" max="100" value="{{ ch.fee_extra_percent }}" placeholder="0">
-           </div>
-           {% endif %}
-
-            {% if ch.name == 'particl' %}
-           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Anon Tx Ring Size</label>
-            <input type="number" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="rct_ring_size_{{ ch.name }}" min="3" max="32" value="{{ ch.anon_tx_ring_size }}" placeholder="12">
-           </div>
-           {% endif %}
-
-           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Altruistic (Mercy Tx)</label>
-            {% if ch.altruistic %}
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
-             <svg class="w-2 h-2 mr-1" fill="currentColor" viewBox="0 0 8 8">
-              <circle cx="4" cy="4" r="3"/>
-             </svg>
-             On
-            </span>
-            {% else %}
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300">
-             <svg class="w-2 h-2 mr-1" fill="currentColor" viewBox="0 0 8 8">
-              <circle cx="4" cy="4" r="3"/>
-             </svg>
-             Off
-            </span>
-            {% endif %}
-           </div>
-           {% if ch.is_evm %}
-           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">JSON-RPC URL</label>
-            <input type="text" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="rpc_url_{{ ch.name }}" value="{{ ch.rpc_url }}" placeholder="http://127.0.0.1:8545">
-           </div>
-           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Max Fee Per Gas (gwei)</label>
-            <input type="number" step="any" min="0" class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="max_fee_gwei_{{ ch.name }}" value="{{ ch.max_fee_gwei }}" placeholder="No cap">
-            <p class="text-xs text-gray-500 dark:text-gray-300 mt-1">Transactions wait while the network fee is above this. Blank restores the default.</p>
-           </div>
-           <div class="md:col-span-2">
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Automatically Select Node</label>
-            <div class="relative">
-             <select class="hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" name="autosetdaemon_{{ ch.name }}">
-              <option value="true" {% if ch.autosetdaemon %} selected{% endif %}>True</option>
-              <option value="false" {% if not ch.autosetdaemon %} selected{% endif %}>False</option>
-             </select>
-             <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-              <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-              </svg>
-             </div>
-            </div>
-            <p id="rpc-node-error-{{ ch.name }}" class="hidden text-sm text-red-500 mt-2" role="alert"></p>
-            <div class="rpc-nodes mt-4" data-coin="{{ ch.name }}" data-nodes="{{ ch.rpc_nodes | tojson | forceescape }}">
-             <div class="flex items-center justify-between mb-2">
-              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Nodes</label>
-              <button type="button" class="rpc-check-all inline-flex items-center text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 disabled:opacity-50">
-               <span class="rpc-check-all-label">Check all</span>
-              </button>
-             </div>
-             <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Click a node to health-check it (queries the block height, shows latency). Tick <span class="font-medium">Failover</span> to have the coin switch to that node when the one in use stops answering. <span class="font-medium">Use</span> makes it the node in use.</p>
-             <ul class="rpc-node-list space-y-2 mb-2"></ul>
-             <p class="rpc-node-empty hidden text-xs text-gray-400 dark:text-gray-500 italic mb-2">No nodes configured.</p>
-             <div class="flex gap-2">
-              <input type="text" class="rpc-node-add-input hover:border-blue-500 bg-gray-50 text-gray-900 appearance-none dark:bg-gray-700 dark:text-white border border-gray-300 dark:border-gray-600 dark:placeholder-gray-400 text-sm rounded-lg outline-none focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 focus:ring-1 focus:outline-none" placeholder="https://ethereum-rpc.publicnode.com">
-              <button type="button" class="rpc-node-add-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Add</button>
-             </div>
-            </div>
-           </div>
-           {% endif %}
-
-          </div>
-         </div>
-        </div>
-
-        <div class="flex justify-end space-x-3 pt-4 ">
-         <button name="apply_{{ ch.name }}" value="Apply" type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">
-          Save settings
-         </button>
-        </div>
-
