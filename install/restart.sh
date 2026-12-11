@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Restart BasicSwap: stop it cleanly (like Ctrl+C), wait for it and its coin
-# daemons to exit, then start it again with ./init.sh.
+# daemons to exit, then start it again with ./install/init.sh.
 #
-# Usage: ./restart.sh [options]
+# Usage: ./install/restart.sh [options]
 #   --datadir=DIR     Data directory (default: $BSX_DATADIR or ~/.basicswap)
 #   --venv=DIR        Python virtualenv (default: <repo>/.venv)
 #   --timeout=SECS    How long to wait for a clean shutdown (default: 180)
@@ -15,7 +15,8 @@
 
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"  # scripts live in <repo>/install
 DATADIR="${BSX_DATADIR:-$HOME/.basicswap}"
 VENV="${BSX_VENV:-$REPO_DIR/.venv}"
 TIMEOUT=180
@@ -44,7 +45,7 @@ DATADIR="${DATADIR%/}"
 VENV="${VENV/#\~/$HOME}"
 case "$TIMEOUT" in ''|*[!0-9]*) die "--timeout must be a number of seconds." ;; esac
 [ "$(id -u)" -ne 0 ] || die "Don't run this as root; run it as the user that owns the wallets."
-[ -f "$DATADIR/basicswap.json" ] || die "No BasicSwap install found in $DATADIR. Run ./init.sh first."
+[ -f "$DATADIR/basicswap.json" ] || die "No BasicSwap install found in $DATADIR. Run ./install/init.sh first."
 
 self=$$
 pids_matching() {  # pids whose command line contains $1 (trailing space = end of argument)
@@ -77,7 +78,7 @@ else
   waited=0
   while alive "${run_pids[@]}"; do
     if [ "$waited" -ge "$TIMEOUT" ]; then
-      die "BasicSwap is still shutting down after ${TIMEOUT}s. Wait and run ./restart.sh again, or use --timeout=SECS. It was not force-killed."
+      die "BasicSwap is still shutting down after ${TIMEOUT}s. Wait and run ./install/restart.sh again, or use --timeout=SECS. It was not force-killed."
     fi
     sleep 2; waited=$((waited + 2))
   done
@@ -100,13 +101,13 @@ while :; do
   [ ${#left[@]} -eq 0 ] && break
   if [ "$waited" -ge 60 ]; then
     warn "Still running from $DATADIR (pid ${left[*]}): $(ps -o comm= -p "${left[@]}" | tr '\n' ' ')"
-    die "Not starting BasicSwap while these are running. Check them, then run ./restart.sh again."
+    die "Not starting BasicSwap while these are running. Check them, then run ./install/restart.sh again."
   fi
   [ "$waited" -eq 0 ] && say "Waiting for coin daemons to exit…"
   sleep 2; waited=$((waited + 2))
 done
 
-[ "$START" -eq 1 ] || { say "Stopped. Start it again with ./init.sh"; exit 0; }
+[ "$START" -eq 1 ] || { say "Stopped. Start it again with ./install/init.sh"; exit 0; }
 
 say "Starting BasicSwap…"
-exec "$REPO_DIR/init.sh" --datadir="$DATADIR" --venv="$VENV" "${INIT_ARGS[@]}"
+exec "$SCRIPT_DIR/init.sh" --datadir="$DATADIR" --venv="$VENV" "${INIT_ARGS[@]}"

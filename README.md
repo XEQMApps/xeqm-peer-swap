@@ -1,5 +1,17 @@
 # BasicSwap DEX (BSX)
 
+> [!TIP]
+> **Easy install (Linux only):** three scripts in the [`install`](install) folder.
+> See [Quick start](#quick-start-linux) for details.
+>
+> | Script | What it does |
+> |---|---|
+> | [`./install/init.sh`](install/init.sh) | Installs everything and opens wallet setup; later runs just start BasicSwap. |
+> | [`./install/restart.sh`](install/restart.sh) | Stops BasicSwap cleanly and starts it again. |
+> | [`./install/clean.sh`](install/clean.sh) | Removes the install to start over; wallets are backed up, not deleted. |
+>
+> Run any of them with `--help` for options.
+
 ![BasicswapDEX Preview](.github-readme/basicswap_header.jpg)
 
 **[Official Website](https://basicswapdex.com)** | **[News](https://particl.news)** | **[Tutorials](https://academy.particl.io)** | **[Chat]( https://matrix.to/#/#basicswap:matrix.org )**
@@ -11,7 +23,7 @@ This edition adds XEQM and is maintained by PeerLabX.
 ```bash
 git clone https://github.com/XEQMApps/xeqm-basic-swap.git
 cd xeqm-basic-swap
-./init.sh
+./install/init.sh
 ```
 
 `init.sh` installs the system packages and Python dependencies it needs (it asks for
@@ -24,21 +36,41 @@ opens, go to **http://127.0.0.1:12699/setup/** (it's printed at the end of the o
 
 BasicSwap starts with the Particl wallet only. Add other coins in
 **Settings → Coin Manager**, and update the software from **Settings → About**.
-Run `./init.sh` again any time to start BasicSwap. `./init.sh --help` lists the options
+Run `./install/init.sh` again any time to start BasicSwap. `./install/init.sh --help` lists the options
 (for example `--datadir=`).
+
 Tor is on by default: `init.sh` installs Tor and runs a private Tor instance for
 BasicSwap (ports 19050/19051, separate from any system Tor), and new installs use
-both SMSG and Nostr for offers. Use `./init.sh --no-tor` on first setup to skip Tor,
+both SMSG and Nostr for offers. Use `./install/init.sh --no-tor` on first setup to skip Tor,
 or switch it in **Settings → Tor** later. An XEQM full node can't use Tor; use an
 XEQM remote node for privacy.
 
-Use `./restart.sh` to stop BasicSwap cleanly and start it again, or
-`./restart.sh --stop` to just stop it.
+Use `./install/restart.sh` to stop BasicSwap cleanly and start it again, or
+`./install/restart.sh --stop` to just stop it.
+
+### Windows (WSL 2)
+
+The scripts run unchanged in Ubuntu under WSL 2 (Windows Subsystem for Linux):
+
+1. Open PowerShell as administrator, run `wsl --install -d Ubuntu-24.04`, then restart Windows.
+2. Open **Ubuntu** from the Start menu and run the [Quick start](#quick-start-linux) commands.
+3. Copy the printed link (`http://127.0.0.1:12699/setup/`) into your Windows browser.
+
+Notes:
+
+* Use Ubuntu **24.04** or newer. BasicSwap needs Python 3.11+, which Ubuntu 22.04 doesn't have.
+* Wallets are stored inside Ubuntu (`~/.basicswap`), reachable from Windows at
+  `\\wsl$\Ubuntu-24.04\home\<user>\.basicswap`. Removing the Ubuntu distribution deletes
+  them, so back up your recovery phrase.
+* BasicSwap stops when WSL shuts down (for example after a reboot). Open Ubuntu and run
+  `./install/init.sh` to start it again.
 
 The version number lives in [`config.json`](config.json).
 
 Table of Contents
 
+* [Quick start (Linux)](#quick-start-linux)
+* [Windows (WSL 2)](#windows-wsl-2)
 * [About](#about)
 * [Features](#features)
 * [Available Assets](#available-assets)

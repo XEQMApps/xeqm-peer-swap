@@ -703,7 +703,7 @@ def main():
         st.ui_url,
         [
             "Logs: {}".format(os.path.join(data_dir, "run-console.log")),
-            "Start it again later with ./init.sh",
+            "Start it again later with ./install/init.sh",
         ],
     )
     return 0
