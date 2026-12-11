@@ -74,7 +74,8 @@ from .ui.page_amm import (
     amm_state_api,
 )
 from .ui.page_bids import page_bids, page_bid
-from .ui.page_offers import page_offers, page_offer, page_newoffer
+from .ui.page_offers import page_offers, page_offer, page_newoffer, page_pricechart
+from .ui.page_coins import page_coins
 from .ui.page_smartbuy import page_smartbuy
 from .ui.page_tor import page_tor, get_tor_established_state
 from .ui.page_wallet import page_wallets, page_wallet
@@ -1351,6 +1352,10 @@ class HttpHandler(BaseHTTPRequestHandler):
                     return page_offer(self, url_split, post_string)
                 if page == "offers":
                     return page_offers(self, url_split, post_string)
+                if page == "pricechart":
+                    return page_pricechart(self, url_split, post_string)
+                if page == "coins":
+                    return page_coins(self, url_split, post_string)
                 if page == "newoffer":
                     return page_newoffer(self, url_split, post_string, get_string)
                 if page == "smartbuy":

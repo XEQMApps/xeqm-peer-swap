@@ -17,6 +17,7 @@ from basicswap.util import (
     format_timestamp,
 )
 from basicswap.chainparams import (
+    chainparams,
     Coins,
     getCoinIdFromTicker,
     xmr_based_coins,
@@ -53,6 +54,13 @@ def format_wallet_data(swap_client, ci, w):
         "havedata": True,
         "connection_type": connection_type,
     }
+
+    # Lets the UI tell a local node from a remote one, e.g. Monero on a public node
+    chain_settings = swap_client.settings.get("chainclients", {}).get(
+        chainparams[coin_id]["name"], {}
+    )
+    if connection_type == "rpc" and chain_settings.get("manage_daemon", True) is False:
+        wf["remote_daemon"] = chain_settings.get("rpchost", "")
 
     if "wallet_blocks" in w:
         wf["wallet_blocks"] = w["wallet_blocks"]

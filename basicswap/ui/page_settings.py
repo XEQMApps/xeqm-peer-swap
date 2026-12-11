@@ -8,6 +8,11 @@ import html
 
 from decimal import Decimal, InvalidOperation
 
+from .page_coins import (
+    getCoinManagerContext,
+    handleCoinManagerForm,
+    isCoinManagerForm,
+)
 from .util import (
     getCoinName,
     get_data_entry,
@@ -52,7 +57,14 @@ def page_settings(self, url_split, post_string):
     extra_headers = []
     active_tab = "coins"
     swap_wallets_prune = None
+    coin_manager_shutdown = False
     form_data = self.checkForm(post_string, "settings", err_messages)
+    if form_data and isCoinManagerForm(form_data):
+        active_tab = "coinmanager"
+        coin_manager_shutdown = handleCoinManagerForm(
+            swap_client, form_data, messages, err_messages
+        )
+        form_data = None
     if form_data:
         try:
             if have_data_entry(form_data, "apply_general"):
@@ -730,6 +742,11 @@ def page_settings(self, url_split, post_string):
         ],
     }
 
+    coin_manager = getCoinManagerContext(swap_client, coin_manager_shutdown)
+    if coin_manager_shutdown:
+        # The coin manager helper waits for this process to exit.
+        swap_client.stopRunning()
+
     template = server.env.get_template("settings.html")
     return self.render_template(
         template,
@@ -747,6 +764,7 @@ def page_settings(self, url_split, post_string):
             "networks_global": networks_global,
             "active_tab": active_tab,
             "swap_wallets_prune": swap_wallets_prune,
+            "cm": coin_manager,
         },
         extra_headers=extra_headers,
     )

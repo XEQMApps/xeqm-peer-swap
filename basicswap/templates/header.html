@@ -23,6 +23,7 @@
   <link type="text/css" media="all" href="/static/css/libs/tailwind.min.css" rel="stylesheet">
   <!-- Custom styles -->
   <link type="text/css" media="all" href="/static/css/style.css?v={{ static_v }}" rel="stylesheet">
+  <link type="text/css" media="all" href="/static/css/modern.css?v={{ static_v }}" rel="stylesheet">
   <script>
     (function() {
       Object.defineProperty(window, 'ws_port', {
@@ -156,15 +157,16 @@
 
   <!-- Main Navigation -->
   <section>
-    <nav class="relative bg-gray-700">
-      <div class="p-6 container flex flex-wrap items-center justify-between items-center mx-auto">
+    <nav class="bsx-topnav relative bg-gray-700">
+      <div class="px-6 py-3 container flex flex-wrap items-center justify-between items-center mx-auto">
         <!-- Logo -->
-        <a class="flex-shrink-0 mr-12 text-2xl text-white font-semibold" href="/">
+        <a class="bsx-brand flex-shrink-0 mr-12 text-2xl text-white font-semibold" href="/">
           <img class="h-10" src="/static/images/logos/basicswap-logo.svg" alt="" width="auto">
+          <span class="bsx-brand-sub">PeerLabX</span>
         </a>
 
         <!-- Desktop Navigation -->
-        <ul class="hidden xl:flex items-center">
+        <ul class="bsx-nav-main hidden xl:flex items-center">
           <!-- Order book -->
           <li>
             <a class="flex mr-10 items-center py-2.5 text-sm {% if current_page == 'offers' %}text-white font-semibold{% else %}text-gray-50 hover:text-gray-100{% endif %}"
@@ -187,38 +189,127 @@
             </a>
           </li>
 
-          <!-- Wallets -->
-          <li>
-            <a class="flex mr-10 items-center py-3 text-sm {% if current_page == 'wallets' or current_page == 'wallet' %}text-white font-semibold{% else %}text-gray-50 hover:text-gray-100{% endif %}"
-              href="/wallets">
-              {{ wallet_svg | safe }}
-              <span>Wallets</span>
-            </a>
-          </li>
+          <!-- Trading activity (moved up from the old second bar) -->
+            <!-- AMM -->
+            <li class="bsx-nav-activity">
+              <a data-tooltip-target="tooltip-amm-subheader" class="flex items-center text-sm {% if current_page == 'amm' %}text-white font-semibold{% else %}text-gray-50 hover:text-white{% endif %}" href="/amm">
+                {{ automation_svg | safe }}
+                <span>AMM</span>
+                <span id="amm-counter" class="inline-flex justify-center items-center text-xs
+                  font-semibold ml-3 px-2.5 py-1 text-white {% if current_status == 'running' and amm_active_count > 0 %}
+                  bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full">
+                  {{ amm_active_count }}
+                </span>
+              </a>
+              <div id="tooltip-amm-subheader" role="tooltip" class="inline-block absolute invisible z-10
+                py-2 px-3 text-sm font-medium text-white bg-blue-500 rounded-lg shadow-sm opacity-0
+                transition-opacity duration-300 tooltip">
+                <p><b>Status:</b> {% if current_status == 'running' %}Active{% else %}Inactive{% endif %}</p>
+                <p><b>Currently active offers/bids:</b> {{ amm_active_count }}</p>
+              </div>
+            </li>
+            <!-- Your Offers -->
+            <li class="bsx-nav-activity">
+              <a data-tooltip-target="tooltip-your-offers" class="flex items-center text-sm {% if current_page == 'sentoffers' %}text-white font-semibold{% else %}text-gray-50 hover:text-white{% endif %}" href="/sentoffers">
+                {{ your_offers_svg | safe }}
+                <span>Your Offers</span>
+                <span id="offers-counter" class="inline-flex justify-center items-center text-xs
+                  font-semibold ml-3 px-2.5 py-1 text-white {% if summary.num_sent_active_offers > 0 %}
+                  bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full">
+                  {{ summary.num_sent_active_offers }}
+                </span>
+              </a>
+              <div id="tooltip-your-offers" role="tooltip" class="inline-block absolute invisible z-10
+                py-2 px-3 text-sm font-medium text-white bg-blue-500 rounded-lg shadow-sm opacity-0
+                transition-opacity duration-300 tooltip">
+                <p><b>Total offers:</b> {{ summary.num_sent_offers }}</p>
+                <p><b>Active offers:</b> {{ summary.num_sent_active_offers }}</p>
+              </div>
+            </li>
+            <!-- Bid Requests -->
+            <li class="bsx-nav-activity">
+              <a class="flex items-center text-sm {% if current_page == 'availablebids' %}text-white font-semibold{% else %}text-gray-50 hover:text-white{% endif %}" href="/availablebids">
+                {{ available_bids_svg | safe }}
+                <span>Bid Requests</span>
+                <span id="bid-requests-counter" class="inline-flex justify-center items-center text-xs
+                  font-semibold ml-3 px-2.5 py-1 text-white {% if summary.num_available_bids > 0 %}
+                  bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full">
+                  {{ summary.num_available_bids }}
+                </span>
+              </a>
+            </li>
+            <!-- Bids -->
+            <li class="bsx-nav-activity">
+            <a href="/bids" data-tooltip-target="tooltip-bids" class="flex items-center text-sm {% if current_page == 'bids' %}text-white font-semibold{% else %}text-gray-50 hover:text-white{% endif %}">
+             <span class="inline-block mr-2">{{ bids_sent_svg | safe }}</span>
+             <span class="my-auto">Bids</span>
+             <span class="flex items-center ml-2 my-auto">
+             <span id="sent-bids-counter" class="inline-flex items-center text-xs font-semibold px-2.5 py-1 text-white {% if summary.num_sent_active_bids > 0 %}bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full bids-tab-link cursor-pointer" data-tab-target="#sent">
+             <svg class="w-3 h-3 mr-1" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 19V5L19 12L5 19Z" fill="currentColor" transform="rotate(-90 12 12)"/>
+             </svg>
+             {{ summary.num_sent_active_bids }}
+            </span>
+             <span id="recv-bids-counter" class="inline-flex items-center text-xs font-semibold ml-2 px-2.5 py-1 text-white {% if summary.num_recv_active_bids > 0 %}bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full bids-tab-link cursor-pointer" data-tab-target="#received">
+             <svg class="w-3 h-3 mr-1" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 19V5L19 12L5 19Z" fill="currentColor" transform="rotate(90 12 12)"/>
+              </svg>
+             {{ summary.num_recv_active_bids }}
+            </span>
+           </span>
+          </a>
+           <div id="tooltip-bids" role="tooltip" class="inline-block absolute invisible z-10 py-2 px-3 text-sm font-medium text-white bg-blue-500 rounded-lg shadow-sm opacity-0 transition-opacity duration-300 tooltip">
+            <p><b>Sent bids:</b> {{ sent_bids_count }} ({{ summary.num_sent_active_bids }} active)</p>
+            <p><b>Received bids:</b> {{ received_bids_count }} ({{ summary.num_recv_active_bids }} active)</p>
+           </div>
+            </li>
+            <!-- Swaps in Progress -->
+            <li class="bsx-nav-activity">
+              <a class="flex items-center text-sm {% if current_page == 'active' %}text-white font-semibold{% else %}text-gray-50 hover:text-white{% endif %}" href="/active">
+                <div id="swapContainer" class="inline-flex center-spin mr-2"
+                  {% if summary.num_swapping != 0 %}style="animation: spin 2s linear infinite;"{% endif %}>
+                  {% if summary.num_swapping != 0 %}
+                    {{ swap_in_progress_green_svg | safe }}
+                  {% else %}
+                    {{ swap_in_progress_svg | safe }}
+                  {% endif %}
+                </div>
+                <span>Swaps</span>
+                <span id="swaps-counter" class="inline-flex justify-center items-center text-xs
+                  font-semibold ml-3 px-2.5 py-1 text-white {% if summary.num_swapping > 0 %}
+                  bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full">
+                  {{ summary.num_swapping }}
+                </span>
+              </a>
+            </li>
 
           <!-- Create offer -->
           <li>
             <a class="flex items-center px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-md shadow-button focus:outline-none"
               href="/newoffer">
               {{ new_offer_svg | safe }}
-              <span>Create Single Offer</span>
+              <span title="Create Single Offer">New Offer</span>
             </a>
           </li>
         </ul>
 
-        <!-- Donation Link -->
-        <ul class="hidden xl:flex lg:justify-end lg:items-center lg:space-x-6 ml-auto mr-6">
+        <!-- Spacer: pushes Wallets + Settings to the right -->
+        <div class="hidden xl:block ml-auto"></div>
+
+        <!-- Wallets (next to Settings) -->
+        <ul class="bsx-nav-right hidden xl:flex items-center mr-5">
           <li>
-            <a href="/donation" class="flex items-center py-2 text-sm text-gray-50 hover:text-gray-100">
-              {{ love_svg | safe }}
-              <span class="ml-2">Donations</span>
+            <a class="flex items-center py-3 text-sm {% if current_page == 'wallets' or current_page == 'wallet' %}text-white font-semibold{% else %}text-gray-50 hover:text-gray-100{% endif %}"
+              href="/wallets">
+              {{ wallet_svg | safe }}
+              <span>Wallets</span>
             </a>
           </li>
         </ul>
 
         <!-- Settings Dropdown -->
         <ul class="hidden xl:flex lg:justify-end lg:items-center lg:space-x-6">
-          <div id="dropdownNavbarLink" data-dropdown-toggle="dropdownNavbar" class="flex justify-between
+          <div id="dropdownNavbarLink" data-dropdown-toggle="dropdownNavbar" title="Settings" class="flex justify-between
             items-center py-2 pr-4 pl-3 w-full text-gray-50 text-sm md:border-0 md:p-0 md:w-auto
             text-gray-50 hover:text-gray-100">
             {{ settings_svg | safe }}
@@ -246,6 +337,14 @@
                 <span class="sr-only">Change/Set Password</span>
                 {{ change_password_svg | safe }}
                 Change/Set Password
+              </a>
+            </li>
+            <li>
+              <a href="/pricechart" class="flex items-center block py-4 px-4 hover:bg-gray-100
+                dark:hover:bg-gray-700 dark:text-white">
+                <span class="sr-only">Price Chart</span>
+                <svg class="text-gray-500 w-5 h-5 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+                Price Chart
               </a>
             </li>
             {% if debug_mode == true %}
@@ -316,6 +415,14 @@
               </a>
             </li>
             {% endif %}
+            <li>
+              <a href="/donation" class="flex items-center block py-4 px-4 hover:bg-gray-100
+                dark:hover:bg-gray-700 dark:text-white">
+                <span class="sr-only">Donations</span>
+                <span class="mr-2 flex items-center">{{ love_svg | safe }}</span>
+                Donations
+              </a>
+            </li>
           </ul>
           <div class="text-sm text-gray-700">
             <a href="/shutdown/{{ shutdown_token }}" class="shutdown-button flex items-center block py-4
@@ -328,8 +435,8 @@
         </div>
 
         <!-- Status Icons -->
-        <div class="flex mr-2 items-center text-gray-50 hover:text-gray-100 text-sm ml-5">
-          <div class="flex-shrink-0 w-px h-10 bg-gray-400 dark:bg-gray-400 ml-4 mr-5"></div>
+        <div class="bsx-status flex mr-2 items-center text-gray-50 hover:text-gray-100 text-sm ml-5">
+          <div class="bsx-divider flex-shrink-0 w-px h-10 bg-gray-400 dark:bg-gray-400 ml-4 mr-5"></div>
 
           <!-- Debug Mode Icon -->
           {% if debug_mode == true %}
@@ -454,6 +561,14 @@
           </div>
           #}
 
+          <!-- Update indicator: shown by notification-manager.js when a newer release exists -->
+          <a id="update-indicator" href="#" target="_blank" rel="noopener noreferrer"
+            class="bsx-update-btn hidden ml-5" title="A new BasicSwap release is available">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+            <span id="update-indicator-text">Update</span>
+          </a>
+
           <button data-tooltip-target="tooltip-darkmode" id="theme-toggle" type="button"
             class="text-gray-500 dark:text-gray-400 focus:outline-none rounded-lg text-sm ml-5">
             {{ sun_svg | safe }}
@@ -474,126 +589,6 @@
         </div>
       </div>
 
-      <!-- Secondary Navigation Bar -->
-      <div class="hidden xl:block py-5 px-6 bg-coolGray-100 border-gray-100 dark:border-gray-500
-        dark:bg-body border-b dark:border-b-2">
-        <div class="flex items-center justify-center container mx-auto">
-          <ul class="flex items-center space-x-8">
-            <!-- AMM -->
-            <li>
-              <a data-tooltip-target="tooltip-amm-subheader" class="flex items-center text-sm {% if current_page == 'amm' %}text-blue-500 dark:text-white font-semibold{% else %}text-gray-400 hover:text-gray-600 dark:text-gray-100 dark:hover:text-gray-100{% endif %}" href="/amm">
-                {{ automation_svg | safe }}
-                <span>AMM</span>
-                <span id="amm-counter" class="inline-flex justify-center items-center text-xs
-                  font-semibold ml-3 px-2.5 py-1 text-white {% if current_status == 'running' and amm_active_count > 0 %}
-                  bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full">
-                  {{ amm_active_count }}
-                </span>
-              </a>
-              <div id="tooltip-amm-subheader" role="tooltip" class="inline-block absolute invisible z-10
-                py-2 px-3 text-sm font-medium text-white bg-blue-500 rounded-lg shadow-sm opacity-0
-                transition-opacity duration-300 tooltip">
-                <p><b>Status:</b> {% if current_status == 'running' %}Active{% else %}Inactive{% endif %}</p>
-                <p><b>Currently active offers/bids:</b> {{ amm_active_count }}</p>
-              </div>
-            </li>
-
-            <li>
-              <span class="text-gray-300">|</span>
-            </li>
-
-            <!-- Your Offers -->
-            <li>
-              <a data-tooltip-target="tooltip-your-offers" class="flex items-center text-sm {% if current_page == 'sentoffers' %}text-blue-500 dark:text-white font-semibold{% else %}text-gray-400 hover:text-gray-600 dark:text-gray-100 dark:hover:text-gray-100{% endif %}" href="/sentoffers">
-                {{ your_offers_svg | safe }}
-                <span>Your Offers</span>
-                <span id="offers-counter" class="inline-flex justify-center items-center text-xs
-                  font-semibold ml-3 px-2.5 py-1 text-white {% if summary.num_sent_active_offers > 0 %}
-                  bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full">
-                  {{ summary.num_sent_active_offers }}
-                </span>
-              </a>
-              <div id="tooltip-your-offers" role="tooltip" class="inline-block absolute invisible z-10
-                py-2 px-3 text-sm font-medium text-white bg-blue-500 rounded-lg shadow-sm opacity-0
-                transition-opacity duration-300 tooltip">
-                <p><b>Total offers:</b> {{ summary.num_sent_offers }}</p>
-                <p><b>Active offers:</b> {{ summary.num_sent_active_offers }}</p>
-              </div>
-            </li>
-
-            <li>
-              <span class="text-gray-300">|</span>
-            </li>
-
-            <!-- Bid Requests -->
-            <li>
-              <a class="flex items-center text-sm {% if current_page == 'availablebids' %}text-blue-500 dark:text-white font-semibold{% else %}text-gray-400 hover:text-gray-600 dark:text-gray-100 dark:hover:text-gray-100{% endif %}" href="/availablebids">
-                {{ available_bids_svg | safe }}
-                <span>Bid Requests</span>
-                <span id="bid-requests-counter" class="inline-flex justify-center items-center text-xs
-                  font-semibold ml-3 px-2.5 py-1 text-white {% if summary.num_available_bids > 0 %}
-                  bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full">
-                  {{ summary.num_available_bids }}
-                </span>
-              </a>
-            </li>
-
-            <li>
-              <span class="text-gray-300">|</span>
-            </li>
-
-            <!-- Bids -->
-            <li>
-            <a href="/bids" data-tooltip-target="tooltip-bids" class="flex items-center text-sm {% if current_page == 'bids' %}text-blue-500 dark:text-white font-semibold{% else %}text-gray-400 hover:text-gray-600 dark:text-gray-100 dark:hover:text-gray-100{% endif %}">
-             <span class="inline-block mr-2">{{ bids_sent_svg | safe }}</span>
-             <span class="my-auto">Bids</span>
-             <span class="flex items-center ml-2 my-auto">
-             <span id="sent-bids-counter" class="inline-flex items-center text-xs font-semibold px-2.5 py-1 text-white {% if summary.num_sent_active_bids > 0 %}bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full bids-tab-link cursor-pointer" data-tab-target="#sent">
-             <svg class="w-3 h-3 mr-1" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M5 19V5L19 12L5 19Z" fill="currentColor" transform="rotate(-90 12 12)"/>
-             </svg>
-             {{ summary.num_sent_active_bids }}
-            </span>
-             <span id="recv-bids-counter" class="inline-flex items-center text-xs font-semibold ml-2 px-2.5 py-1 text-white {% if summary.num_recv_active_bids > 0 %}bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full bids-tab-link cursor-pointer" data-tab-target="#received">
-             <svg class="w-3 h-3 mr-1" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M5 19V5L19 12L5 19Z" fill="currentColor" transform="rotate(90 12 12)"/>
-              </svg>
-             {{ summary.num_recv_active_bids }}
-            </span>
-           </span>
-          </a>
-           <div id="tooltip-bids" role="tooltip" class="inline-block absolute invisible z-10 py-2 px-3 text-sm font-medium text-white bg-blue-500 rounded-lg shadow-sm opacity-0 transition-opacity duration-300 tooltip">
-            <p><b>Sent bids:</b> {{ sent_bids_count }} ({{ summary.num_sent_active_bids }} active)</p>
-            <p><b>Received bids:</b> {{ received_bids_count }} ({{ summary.num_recv_active_bids }} active)</p>
-           </div>
-            </li>
-            <li>
-              <span class="text-gray-300">|</span>
-            </li>
-
-            <!-- Swaps in Progress -->
-            <li>
-              <a class="flex items-center text-sm {% if current_page == 'active' %}text-blue-500 dark:text-white font-semibold{% else %}text-gray-400 hover:text-gray-600 dark:text-gray-100 dark:hover:text-gray-100{% endif %}" href="/active">
-                <div id="swapContainer" class="inline-flex center-spin mr-2"
-                  {% if summary.num_swapping != 0 %}style="animation: spin 2s linear infinite;"{% endif %}>
-                  {% if summary.num_swapping != 0 %}
-                    {{ swap_in_progress_green_svg | safe }}
-                  {% else %}
-                    {{ swap_in_progress_svg | safe }}
-                  {% endif %}
-                </div>
-                <span>Swaps</span>
-                <span id="swaps-counter" class="inline-flex justify-center items-center text-xs
-                  font-semibold ml-3 px-2.5 py-1 text-white {% if summary.num_swapping > 0 %}
-                  bg-blue-500{% else %}bg-gray-400{% endif %} rounded-full">
-                  {{ summary.num_swapping }}
-                </span>
-              </a>
-            </li>
-          </ul>
-        </div>
-      </div>
-
     </nav>
 
 <!-- Mobile Navigation Menu -->
@@ -601,8 +596,9 @@
   <div class="navbar-backdrop fixed inset-0 bg-gray-700 dark:bg-gray-600 opacity-10"></div>
   <nav class="relative flex flex-col pt-6 pb-8 h-full w-full bg-gray-700 dark:bg-gray-600 overflow-y-auto">
     <div class="flex w-full items-center px-6 pb-6 mb-6 lg:border-b border-gray-700">
-      <a class="text-xl text-white font-semibold" href="/">
+      <a class="bsx-brand text-xl text-white font-semibold" href="/">
         <img class="h-8" src="/static/images/logos/basicswap-logo.svg" alt="" width="auto">
+        <span class="bsx-brand-sub">PeerLabX</span>
       </a>
     </div>
     <div class="px-4 pb-6">
@@ -638,13 +634,6 @@
             href="/wallets">
             {{ wallet_svg | safe }}
             <span>Wallets</span>
-          </a>
-        </li>
-        <li>
-          <a class="flex items-center pl-3 py-3 pr-4 text-gray-50 hover:bg-gray-900 rounded"
-            href="/donation">
-            {{ mobile_love_svg | safe }}
-            <span>Donations</span>
           </a>
         </li>
         {# Notification entry hidden for now (feature unused). Re-enable by uncommenting. #}
@@ -780,6 +769,13 @@
             <span>Change/Set Password</span>
           </a>
         </li>
+        <li>
+          <a class="flex items-center pl-3 py-3 pr-4 text-gray-50 hover:bg-gray-900 rounded"
+            href="/pricechart">
+            <svg class="mr-2 w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+            <span>Price Chart</span>
+          </a>
+        </li>
         {% if debug_mode == true %}
         <li>
           <a class="flex items-center pl-3 py-3 pr-4 text-gray-50 hover:bg-gray-900 rounded" href="/rpc">
@@ -826,6 +822,13 @@
           </a>
         </li>
         {% endif %}
+        <li>
+          <a class="flex items-center pl-3 py-3 pr-4 text-gray-50 hover:bg-gray-900 rounded"
+            href="/donation">
+            {{ mobile_love_svg | safe }}
+            <span>Donations</span>
+          </a>
+        </li>
       </ul>
 
       <!-- Shutdown Button -->

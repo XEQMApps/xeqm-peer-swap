@@ -334,20 +334,26 @@ function ensureToastContainer() {
           const updateStatus = await response.json();
 
           if (updateStatus.update_available && config.showUpdateNotifications) {
-            this.createToast(
-              `Update Available: v${updateStatus.latest_version}`,
-              'update_available',
-              {
-                subtitle: `Current: v${updateStatus.current_version} • Click to view release`,
-                releaseUrl: updateStatus.release_url,
-                releaseNotes: updateStatus.release_notes
-              }
-            );
+            this.showUpdateIndicator(updateStatus);
           }
         } catch (error) {
           console.error('Error checking for pending update notification:', error);
         }
       }, 2000);
+    },
+
+    // Shows the small update button in the top bar instead of a pop-up toast
+    showUpdateIndicator: function(status) {
+      const el = document.getElementById('update-indicator');
+      if (!el || !status || !status.latest_version) return;
+      const latest = String(status.latest_version);
+      const current = status.current_version ? String(status.current_version) : '';
+      const label = document.getElementById('update-indicator-text');
+      if (label) label.textContent = `v${latest}`;
+      el.href = status.release_url || `https://github.com/basicswap/basicswap/releases/tag/v${latest}`;
+      el.title = `BasicSwap v${latest} is available` + (current ? ` (you have v${current})` : '') + '. Click to view the release.';
+      el.setAttribute('aria-label', el.title);
+      el.classList.remove('hidden');
     },
 
     updateSettings: function(newSettings) {
@@ -722,13 +728,10 @@ function ensureToastContainer() {
           break;
 
         case 'update_available':
-          toastTitle = `Update Available: v${data.latest_version}`;
-          toastOptions.subtitle = `Current: v${data.current_version} • Click to view release`;
-          toastOptions.releaseUrl = data.release_url;
-          toastOptions.releaseNotes = data.release_notes;
-          toastType = 'update_available';
-          shouldShowToast = config.showUpdateNotifications;
-          break;
+          if (config.showUpdateNotifications) {
+            this.showUpdateIndicator(data);
+          }
+          return;
 
         case 'sweep_completed':
           const sweepAmount = parseFloat(data.amount || 0).toFixed(8).replace(/\.?0+$/, '');

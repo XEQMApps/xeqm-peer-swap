@@ -1,0 +1,228 @@
+<div class="bsx-coins">
+ <div>
+
+  {% if cm.shutting_down %}
+  <div id="bsx-coins-restarting" class="bsx-panel p-4 mb-4 flex items-center gap-3">
+   <span class="bsx-spinner" aria-hidden="true"></span>
+   <div>
+    <div class="font-semibold bsx-text">BasicSwap is restarting</div>
+    <div class="text-sm bsx-muted" id="bsx-coins-restart-state">Waiting for it to stop…</div>
+   </div>
+  </div>
+  {% elif cm.job_status and cm.job_status.state in ('failed',) %}
+  <div class="bsx-panel p-4 mb-4">
+   <span class="bsx-chip bsx-chip-warn">Last change failed</span>
+   <span class="text-sm bsx-muted ml-2">{{ cm.job_status.error }}</span>
+  </div>
+  {% endif %}
+
+  <form method="post" autocomplete="off" id="coinmanager-form">
+  <input type="hidden" name="formid" value="{{ form_id }}">
+
+  <div class="bsx-panel p-5 mb-4">
+   <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap gap-3">
+     <div class="bsx-stat"><div class="text-xs bsx-muted">Installed</div><div class="bsx-stat-value">{{ cm.counts.installed }}</div></div>
+     <div class="bsx-stat"><div class="text-xs bsx-muted">Active</div><div class="bsx-stat-value">{{ cm.counts.active }}</div></div>
+     <div class="bsx-stat"><div class="text-xs bsx-muted">Available to add</div><div class="bsx-stat-value">{{ cm.counts.available }}</div></div>
+    </div>
+    <div class="flex flex-col gap-2 text-sm">
+     {% if not cm.docker_mode %}
+     <label class="inline-flex items-center gap-2 bsx-text">
+      <input type="hidden" name="auto_restart" value="false">
+      <input type="checkbox" name="auto_restart" value="true" checked class="rounded">
+      Restart BasicSwap automatically after a change
+     </label>
+     {% endif %}
+     {% if cm.wallets_encrypted %}
+     <label class="flex items-center gap-2 bsx-text">
+      <span class="whitespace-nowrap">Wallet password</span>
+      <input type="password" name="wallet_password" class="bsx-input" placeholder="needed to add a coin">
+     </label>
+     {% endif %}
+    </div>
+   </div>
+   <p class="text-xs bsx-muted mt-4">
+    Changes need BasicSwap to restart. Adding a coin downloads and verifies its software, creates its wallet from your Particl seed and then starts syncing; the wallet page shows progress.
+    {% if cm.swaps_in_progress %}<span class="bsx-chip bsx-chip-warn ml-1">{{ cm.swaps_in_progress }} swap{{ 's' if cm.swaps_in_progress != 1 }} in progress: changes are blocked until they finish</span>{% endif %}
+   </p>
+  </div>
+
+  <h2 class="text-lg font-semibold bsx-text mb-3">Installed coins</h2>
+  <div class="bsx-coinlist mb-8">
+   <div class="bsx-coinrow bsx-coinrow-head text-xs bsx-muted">
+    <div>Coin</div><div>Blockchain storage</div><div>Disk used</div><div>Adjust storage</div><div class="text-right">Action</div>
+   </div>
+   {% for c in cm.coins if c.installed %}
+   <div class="bsx-coinrow bsx-panel">
+    <div class="flex items-center gap-3 min-w-0">
+     <img class="h-9 w-9 flex-none" src="/static/images/coins/{{ c.display_name }}.png" alt="">
+     <div class="min-w-0">
+      <div class="font-semibold bsx-text truncate">{{ c.display_name }}</div>
+      <div class="flex flex-wrap gap-1 mt-0.5">
+       {% if c.required %}<span class="bsx-chip bsx-chip-info">Required · seed</span>{% endif %}
+       {% if c.enabled %}<span class="bsx-chip bsx-chip-good">Active</span>{% else %}<span class="bsx-chip bsx-chip-warn">Disabled</span>{% endif %}
+      </div>
+     </div>
+    </div>
+
+    <div class="text-sm">
+     <div class="bsx-text">{{ c.mode_label }}{% if c.prune_kind == 'mb' and c.mode == 'pruned' %} · {{ c.prune_mb }} MB{% endif %}</div>
+     {% if c.estimates.get(c.mode) %}<div class="text-xs bsx-muted">Typical size {{ c.estimates.get(c.mode) }}</div>{% endif %}
+    </div>
+
+    <div class="text-sm bsx-text tabular-nums">{{ c.disk_used }}</div>
+
+    <div class="text-sm">
+     {% if c.prune_kind == 'mb' %}
+     <div class="flex items-center gap-2">
+      <input type="number" min="0" step="250" name="prunemb_{{ c.name }}" value="{{ c.prune_mb }}" class="bsx-input w-28" aria-label="{{ c.display_name }} prune target in MB">
+      <span class="bsx-muted">MB</span>
+      <button type="submit" name="set_prune" value="{{ c.name }}" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Apply</button>
+     </div>
+     <div class="text-xs bsx-muted mt-1">Block data kept on disk. Minimum {{ cm.min_prune_mb }}{% if c.mode == 'full' %}; 0 keeps the whole chain{% endif %}.</div>
+     {% elif c.prune_kind == 'flag' %}
+     <div class="flex items-center gap-2">
+      <select name="pruneon_{{ c.name }}" class="bsx-input" aria-label="{{ c.display_name }} pruning">
+       <option value="true" {% if c.prune_on %}selected{% endif %}>Pruned (about 1/3 size)</option>
+       {% if not c.prune_on %}<option value="false" selected>Full blockchain</option>{% endif %}
+      </select>
+      <button type="submit" name="set_prune" value="{{ c.name }}" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Apply</button>
+     </div>
+     {% elif c.mode in ('electrum', 'remote') %}
+     <span class="bsx-muted">No blockchain stored.</span>
+     <a class="bsx-link" href="#coins" data-goto-tab="coins">Change mode or server in the Coins tab</a>
+     {% elif c.mode == 'web3' %}
+     <span class="bsx-muted">Uses a public RPC, nothing to store.</span>
+     {% else %}
+     <span class="bsx-muted">This coin's node doesn't support pruning.</span>
+     {% endif %}
+    </div>
+
+    <div class="flex justify-end">
+     {% if c.required %}
+     <span class="text-xs bsx-muted">Always on</span>
+     {% elif c.enabled %}
+     <button type="submit" name="disable_coin" value="{{ c.name }}" class="bsx-btn bsx-btn-ghost bsx-btn-sm" data-confirm="Disable {{ c.display_name }}? Its wallet and data stay on disk and it can be enabled again.">Disable</button>
+     {% else %}
+     <button type="submit" name="enable_coin" value="{{ c.name }}" class="bsx-btn bsx-btn-primary bsx-btn-sm">Enable</button>
+     {% endif %}
+    </div>
+   </div>
+   {% endfor %}
+  </div>
+
+  <h2 class="text-lg font-semibold bsx-text mb-3">Add a coin</h2>
+  <div class="bsx-addgrid">
+   {% for c in cm.coins if not c.installed %}
+   <div class="bsx-panel p-4 flex flex-col gap-3 bsx-addcard" data-coin="{{ c.name }}">
+    <div class="flex items-center gap-3">
+     <img class="h-9 w-9" src="/static/images/coins/{{ c.display_name }}.png" alt="">
+     <div class="font-semibold bsx-text">{{ c.display_name }}</div>
+    </div>
+
+    <label class="text-xs bsx-muted">Storage
+     <select name="mode_{{ c.name }}" class="bsx-input w-full mt-1" data-mode-select>
+      {% for m in c.add_modes %}
+      <option value="{{ m.value }}" {% if loop.first %}selected{% endif %}>{{ m.label }}{% if m.estimate %} · {{ m.estimate }}{% endif %}</option>
+      {% endfor %}
+     </select>
+    </label>
+
+    {% if c.default_prune_mb %}
+    <label class="text-xs bsx-muted" data-show-for="pruned">Prune target (MB)
+     <input type="number" min="{{ cm.min_prune_mb }}" step="250" name="prunemb_{{ c.name }}" value="{{ c.default_prune_mb }}" class="bsx-input w-full mt-1">
+    </label>
+    {% endif %}
+
+    {% if c.remote_capable %}
+    <div class="grid grid-cols-3 gap-2" data-show-for="remote">
+     <label class="col-span-2 text-xs bsx-muted">Node host
+      <input type="text" name="remotehost_{{ c.name }}" placeholder="node.example.com" class="bsx-input w-full mt-1">
+     </label>
+     <label class="text-xs bsx-muted">Port
+      <input type="number" name="remoteport_{{ c.name }}" placeholder="{{ c.remote_port_hint }}" class="bsx-input w-full mt-1">
+     </label>
+     <label class="col-span-3 inline-flex items-center gap-2 text-xs bsx-muted">
+      <input type="checkbox" name="trustremote_{{ c.name }}" value="true" class="rounded"> I run this node (trusted)
+     </label>
+    </div>
+    {% endif %}
+
+    {% if c.has_restore_height %}
+    <label class="text-xs bsx-muted">Wallet restore height <span class="opacity-75">(optional; recent height = faster first scan)</span>
+     <input type="number" min="0" name="restoreheight_{{ c.name }}" class="bsx-input w-full mt-1">
+    </label>
+    {% endif %}
+
+    <button type="submit" name="add_coin" value="{{ c.name }}" class="bsx-btn bsx-btn-primary justify-center mt-auto"
+      {% if cm.docker_mode or cm.swaps_in_progress %}disabled{% endif %}
+      data-confirm="Add {{ c.display_name }}? BasicSwap will stop, set up the coin and start again. This can take a few minutes.">Add {{ c.display_name }}</button>
+   </div>
+   {% else %}
+   <p class="bsx-muted text-sm">Every supported coin is installed.</p>
+   {% endfor %}
+  </div>
+
+  <p class="text-xs bsx-muted mt-6">
+   Disabling a coin stops its node and hides it but keeps its wallet and blockchain data, so it can be turned back on. To free the disk space, delete the coin's folder in the BasicSwap data directory after disabling it.
+   Log of the last change: <code>{{ cm.job_log }}</code>
+  </p>
+  </form>
+ </div>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('.bsx-addcard').forEach(function (card) {
+    var sel = card.querySelector('[data-mode-select]');
+    function sync() {
+      card.querySelectorAll('[data-show-for]').forEach(function (el) {
+        el.style.display = el.getAttribute('data-show-for') === sel.value ? '' : 'none';
+      });
+    }
+    sel.addEventListener('change', sync);
+    sync();
+  });
+
+  document.querySelectorAll('[data-goto-tab]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var tab = document.getElementById(a.getAttribute('data-goto-tab') + '-tab');
+      if (tab) { e.preventDefault(); tab.click(); window.scrollTo(0, 0); }
+    });
+  });
+
+  document.getElementById('coinmanager-form').addEventListener('submit', function (e) {
+    var btn = e.submitter;
+    if (btn && btn.dataset.confirm && !window.confirm(btn.dataset.confirm)) {
+      e.preventDefault();
+    }
+  });
+
+  {% if cm.shutting_down %}
+  var stateEl = document.getElementById('bsx-coins-restart-state');
+  var wentDown = false;
+  var started = Date.now();
+  function poll() {
+    fetch('/json/help', { cache: 'no-store' }).then(function (r) {
+      if (wentDown) {
+        stateEl.textContent = 'Back online, reloading…';
+        window.location.href = '/settings?r=' + Date.now() + '#coinmanager';
+        return;
+      }
+      if (Date.now() - started > 120000) {
+        stateEl.textContent = 'BasicSwap is still running. Reload this page to check.';
+        return;
+      }
+      setTimeout(poll, 2000);
+    }).catch(function () {
+      wentDown = true;
+      stateEl.textContent = 'Stopped. Setting up and starting again, this can take a few minutes…';
+      setTimeout(poll, 3000);
+    });
+  }
+  setTimeout(poll, 2000);
+  {% endif %}
+})();
+</script>
+

@@ -1321,8 +1321,6 @@ def page_offers(self, url_split, post_string, sent=False):
 
     offers_count = len(formatted_offers)
 
-    enabled_chart_coins = swap_client.getChartCoins()
-
     template = server.env.get_template("offers.html")
     return self.render_template(
         template,
@@ -1334,9 +1332,6 @@ def page_offers(self, url_split, post_string, sent=False):
                 if sent
                 else "Consult available offers in the order book and initiate a coin swap."
             ),
-            "show_chart": (
-                False if sent else swap_client.settings.get("show_chart", True)
-            ),
             "coins_from": coins_from,
             "coins": coins_to,
             "messages": messages,
@@ -1347,6 +1342,22 @@ def page_offers(self, url_split, post_string, sent=False):
             "offers_count": offers_count,
             "tla_from": tla_from,
             "tla_to": tla_to,
-            "enabled_chart_coins": enabled_chart_coins,
+        },
+    )
+
+
+def page_pricechart(self, url_split, post_string):
+    # Price chart and per-coin price cards, moved off the order book page
+    server = self.server
+    swap_client = server.swap_client
+    swap_client.checkSystemStatus()
+    summary = swap_client.getSummary()
+
+    template = server.env.get_template("pricechart.html")
+    return self.render_template(
+        template,
+        {
+            "summary": summary,
+            "enabled_chart_coins": swap_client.getChartCoins(),
         },
     )

@@ -1,8 +1,8 @@
 {% include 'header.html' %}
 {% from 'style.html' import input_arrow_down_svg %}
 {% from 'macros.html' import breadcrumb %}
-<div class="container mx-auto">
- <section class="p-5 mt-5">
+<div class="bsx-settings container mx-auto">
+ <section class="px-4 pt-6">
   <div class="flex flex-wrap items-center -m-2">
    <div class="w-full md:w-1/2 p-2">
     {{ breadcrumb([
@@ -12,35 +12,27 @@
    </div>
   </div>
  </section>
- <section class="py-3">
-  <div class="container px-4 mx-auto">
-   <div class="relative py-11 px-16 bg-coolGray-900 dark:bg-blue-500 rounded-md overflow-hidden">
-    <img class="absolute z-10 left-4 top-4" src="/static/images/elements/dots-red.svg" alt="">
-    <img class="absolute z-10 right-4 bottom-4" src="/static/images/elements/dots-red.svg" alt="">
-    <img class="absolute h-64 left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 object-cover" src="/static/images/elements/wave.svg" alt="">
-    <div class="relative z-20 flex flex-wrap items-center -m-3">
-     <div class="w-full md:w-1/2 p-3">
-      <h2 class="mb-6 text-4xl font-bold text-white tracking-tighter">Settings</h2>
-      <p class="font-normal text-coolGray-200 dark:text-white">Manage your BasicSwap client and coins settings.</p>
-     </div>
-    </div>
-   </div>
-  </div>
+ <section class="bsx-pagehead px-4 pt-2 pb-2">
+  <h1 class="text-2xl font-semibold">Settings</h1>
+  <p class="text-sm mt-0.5">Manage your BasicSwap client, coins, networks and security.</p>
  </section>
  {% include 'inc_messages.html' %}
 
 
 
- {% set current_tab = active_tab if active_tab in ['coins', 'networks', 'general', 'security', 'notifications', 'tor'] else 'coins' %}
+ {% set current_tab = active_tab if active_tab in ['coins', 'coinmanager', 'networks', 'general', 'security', 'notifications', 'tor'] else 'coins' %}
  {% set tab_on = 'tab-button border-b-2 border-blue-500 text-blue-600 dark:text-blue-400 py-4 px-1 text-sm font-medium focus:outline-none focus:ring-0' %}
  {% set tab_off = 'tab-button border-b-2 border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600 py-4 px-1 text-sm font-medium focus:outline-none focus:ring-0' %}
  <section class="py-4">
   <div class="container px-4 mx-auto">
-   <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl  ">
+   <div class="bsx-tabbar bg-coolGray-100 dark:bg-gray-500 rounded-xl  ">
     <div class="">
      <nav id="settings-tabs" class="flex space-x-8 px-6" aria-label="Tabs" data-initial-tab="{{ current_tab }}">
       <button class="{{ tab_on if current_tab == 'coins' else tab_off }}" data-tab="coins" id="coins-tab">
        Coins
+      </button>
+      <button class="{{ tab_on if current_tab == 'coinmanager' else tab_off }}" data-tab="coinmanager" id="coinmanager-tab">
+       Coin Manager
       </button>
       <button class="{{ tab_on if current_tab == 'networks' else tab_off }}" data-tab="networks" id="networks-tab">
        Networks
@@ -533,6 +525,10 @@
    </form>
   </div>
 
+  <div class="tab-content{% if current_tab != 'coinmanager' %} hidden{% endif %}" id="coinmanager" role="tabpanel" aria-labelledby="coinmanager-tab">
+   {% include 'inc_coin_manager.html' %}
+  </div>
+
   <div class="tab-content{% if current_tab != 'networks' %} hidden{% endif %}" id="networks" role="tabpanel" aria-labelledby="networks-tab">
    <form method="post" id="networks-form">
     <div class="space-y-6">
@@ -1007,6 +1003,16 @@
   <div class="tab-content{% if current_tab != 'security' %} hidden{% endif %}" id="security" role="tabpanel" aria-labelledby="security-tab">
    <div class="space-y-6">
 
+     <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl" id="wallet-password">
+      <div class="px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+       <div class="max-w-2xl">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Wallet Password</h3>
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Encrypts the wallets of every coin with one password. Once set, BasicSwap asks for it on each start to unlock the wallets. Leave the current password empty the first time you set one.</p>
+       </div>
+       <a href="/changepassword" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors focus:outline-none">Change / Set Wallet Password</a>
+      </div>
+     </div>
+
      <div class="bg-coolGray-100 dark:bg-gray-500 rounded-xl">
       <div class="px-6 py-4">
        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
@@ -1069,7 +1075,7 @@
            <li>Can be reset from the config file if forgotten.</li>
            <li>The AMM authenticates with a temporary token issued when it starts.</li>
           </ul>
-          <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">Separate from your wallet encryption password, set on the <a href="/changepassword" class="underline">Change Password</a> page.</p>
+          <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">Separate from your wallet encryption password, set in <a href="#wallet-password" class="underline">Wallet Password</a> above.</p>
          </div>
         </div>
        </div>
