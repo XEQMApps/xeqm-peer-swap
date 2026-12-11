@@ -7,7 +7,7 @@
 #             Settings -> Coin Manager.
 # Later runs: starts PeerSwap (if it isn't running) and opens it.
 #
-# Usage: ./install/init.sh [options]
+# Usage: ./install/linux/init.sh [options]
 #   --datadir=DIR            Data directory (default: $BSX_DATADIR or ~/.basicswap)
 #   --venv=DIR               Python virtualenv (default: <repo>/.venv)
 #   --setup-port=N           Port for the one-time setup page (default: 12699)
@@ -21,7 +21,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"  # scripts live in <repo>/install
+REPO_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"  # scripts live in <repo>/install/linux
 DATADIR="${BSX_DATADIR:-$HOME/.basicswap}"
 VENV="${BSX_VENV:-$REPO_DIR/.venv}"
 SETUP_PORT="${BSX_SETUP_PORT:-12699}"
@@ -125,7 +125,7 @@ install_system_packages() {
     zypper) $sudo zypper --non-interactive install "${pkgs[@]}" || rc=$? ;;
   esac
   if [ "$rc" -ne 0 ]; then
-    die "Package install failed (exit $rc). Run ./install/init.sh from a terminal so sudo can ask for your password, or install these yourself and re-run: $missing"
+    die "Package install failed (exit $rc). Run ./install/linux/init.sh from a terminal so sudo can ask for your password, or install these yourself and re-run: $missing"
   fi
   for p in ${new_pkgs[@]+"${new_pkgs[@]}"}; do
     if pkg_installed "$pm" "$p" && ! grep -qx "$pm $p" "$PKG_MANIFEST" 2>/dev/null; then
@@ -162,7 +162,14 @@ fi
 PY="$VENV/bin/python"
 
 open_url() {
-  if [ "$OPEN_BROWSER" -eq 1 ] && command -v xdg-open >/dev/null 2>&1; then
+  [ "$OPEN_BROWSER" -eq 1 ] || return 0
+  if [ -n "${WSL_DISTRO_NAME:-}" ]; then  # WSL: open the Windows browser
+    local exp
+    exp="$(command -v wslview || command -v explorer.exe || echo /mnt/c/Windows/explorer.exe)"
+    [ -x "$exp" ] && setsid "$exp" "$1" >/dev/null 2>&1 < /dev/null &
+    return 0
+  fi
+  if command -v xdg-open >/dev/null 2>&1; then
     setsid xdg-open "$1" >/dev/null 2>&1 < /dev/null &
   fi
 }
@@ -217,7 +224,7 @@ for _ in $(seq 1 150); do
     open_url "$ui_url"
     print_link "PeerSwap is running. Open it here:" "$ui_url" \
       "Logs: $DATADIR/run-console.log (pid $run_pid)" \
-      "Stop it from Settings → Shutdown; start it again with ./install/init.sh"
+      "Stop it from Settings → Shutdown; start it again with ./install/linux/init.sh"
     exit 0
   fi
   kill -0 "$run_pid" 2>/dev/null || die "PeerSwap exited during startup. See $DATADIR/run-console.log"

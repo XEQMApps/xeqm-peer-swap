@@ -10,7 +10,7 @@
 #   4. Removes the OS packages init.sh installed (listed in .bsx-system-packages).
 #      Packages that were already on the system are never touched.
 #
-# Usage: ./install/clean.sh [options]
+# Usage: ./install/linux/clean.sh [options]
 #   --datadir=DIR     Data directory (default: $BSX_DATADIR or ~/.basicswap)
 #   --venv=DIR        Python environment (default: <repo>/.venv)
 #   --delete-data     Permanently delete the data directory instead of backing it up
@@ -25,7 +25,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"  # scripts live in <repo>/install
+REPO_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"  # scripts live in <repo>/install/linux
 DATADIR="${BSX_DATADIR:-$HOME/.basicswap}"
 VENV="${BSX_VENV:-$REPO_DIR/.venv}"
 PKG_MANIFEST="$REPO_DIR/.bsx-system-packages"
@@ -258,9 +258,9 @@ if [ "$DO_PACKAGES" -eq 1 ] && [ ${#pkgs[@]} -gt 0 ]; then
     rm -f "$PKG_MANIFEST"
     say "OS packages removed."
   else
-    warn "Package removal failed (exit $rc). Run ./install/clean.sh from a terminal, or remove them yourself: ${pkgs[*]}"
+    warn "Package removal failed (exit $rc). Run ./install/linux/clean.sh from a terminal, or remove them yourself: ${pkgs[*]}"
   fi
 fi
 
 echo
-say "Done. Run ./install/init.sh to install PeerSwap from scratch."
+say "Done. Run ./install/linux/init.sh to install PeerSwap from scratch."

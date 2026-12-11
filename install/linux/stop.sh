@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Stop PeerSwap and everything it runs: the app (cleanly, like Ctrl+C), its
 # coin daemons and wallet RPCs, its private Tor instance and its gpg-agent.
-# Start it again with ./install/init.sh.
+# Start it again with ./install/linux/init.sh.
 #
-# Usage: ./install/stop.sh [options]
+# Usage: ./install/linux/stop.sh [options]
 #   --datadir=DIR     Data directory (default: $BSX_DATADIR or ~/.basicswap)
 #   --timeout=SECS    How long to wait for a clean shutdown (default: 180)
 #   --keep-tor        Leave PeerSwap's Tor instance running
@@ -70,7 +70,7 @@ done
 
 # Interrupting these could leave a half-installed coin or wallet.
 if [ ${#job_pids[@]} -gt 0 ]; then
-  die "Setup, an update or a Coin Manager job is in progress (pid ${job_pids[*]}). Let it finish, then run ./install/stop.sh again; see Settings -> Coin Manager or $DATADIR/coin_manager.log."
+  die "Setup, an update or a Coin Manager job is in progress (pid ${job_pids[*]}). Let it finish, then run ./install/linux/stop.sh again; see Settings -> Coin Manager or $DATADIR/coin_manager.log."
 fi
 
 # The first-run setup page only waits for input until prepare starts (caught above).
@@ -86,7 +86,7 @@ else
   say "Stopping PeerSwap (pid ${run_pids[*]})… this can take a minute while coin daemons shut down."
   kill -INT "${run_pids[@]}" 2>/dev/null || true
   wait_gone "$TIMEOUT" "${run_pids[@]}" \
-    || die "PeerSwap is still shutting down after ${TIMEOUT}s. Wait and run ./install/stop.sh again, or use --timeout=SECS. It was not force-killed."
+    || die "PeerSwap is still shutting down after ${TIMEOUT}s. Wait and run ./install/linux/stop.sh again, or use --timeout=SECS. It was not force-killed."
   say "PeerSwap stopped."
 fi
 
@@ -118,7 +118,7 @@ if [ ${#left[@]} -gt 0 ]; then
     if ! wait_gone "$TIMEOUT" "${left[@]}"; then
       left=($(daemon_pids))
       warn "Still running from $DATADIR (pid ${left[*]}): $(ps -o comm= -p "${left[@]}" | tr '\n' ' ')"
-      die "These were not force-killed. Wait and run ./install/stop.sh again."
+      die "These were not force-killed. Wait and run ./install/linux/stop.sh again."
     fi
   fi
   say "Coin daemons stopped."
@@ -155,4 +155,4 @@ if [ -d "$DATADIR/gnupg" ] && [ -n "$(pids_matching "$DATADIR/gnupg")" ]; then
   fi
 fi
 
-say "All stopped. Start PeerSwap again with ./install/init.sh"
+say "All stopped. Start PeerSwap again with ./install/linux/init.sh"

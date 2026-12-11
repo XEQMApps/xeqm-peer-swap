@@ -145,7 +145,7 @@ def start(data_dir: str, timeout: int) -> int:
         else:
             tor = shutil.which("tor")
             if not tor:
-                say("Tor isn't installed. Run ./install/init.sh to install it.")
+                say("Tor isn't installed. Run ./install/linux/init.sh to install it.")
                 return 1
             os.makedirs(paths["data"], mode=0o700, exist_ok=True)
             cmd = [

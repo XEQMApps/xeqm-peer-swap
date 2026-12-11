@@ -604,6 +604,12 @@ class Handler(BaseHTTPRequestHandler):
 def openBrowser(url: str) -> None:
     """Best effort; the printed link is what users rely on."""
     opener = shutil.which("xdg-open")
+    if os.environ.get("WSL_DISTRO_NAME"):  # WSL: open the Windows browser
+        opener = shutil.which("wslview") or shutil.which("explorer.exe")
+        if not opener and os.path.exists("/mnt/c/Windows/explorer.exe"):
+            opener = "/mnt/c/Windows/explorer.exe"
+        if not opener:
+            return
     try:
         if opener:
             proc = subprocess.Popen(
@@ -708,7 +714,7 @@ def main():
         st.ui_url,
         [
             "Logs: {}".format(os.path.join(data_dir, "run-console.log")),
-            "Start it again later with ./install/init.sh",
+            "Start it again later with ./install/linux/init.sh",
         ],
     )
     return 0

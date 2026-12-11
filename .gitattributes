@@ -2,3 +2,10 @@
 # Ensure Docker related files always have unix (LF) line endings.
 Dockerfile      eol=lf
 docker/*        eol=lf
+
+# Shell scripts run in Linux/WSL: always LF, even in a Windows checkout
+# with core.autocrlf=true, or bash can't run them.
+*.sh            text eol=lf
+# Windows batch files misbehave with LF line endings.
+*.cmd           text eol=crlf
+*.ico           binary
