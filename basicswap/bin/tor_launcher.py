@@ -4,7 +4,7 @@
 # Distributed under the MIT software license, see the accompanying
 # file LICENSE or http://www.opensource.org/licenses/mit-license.php.
 
-"""BasicSwap's own Tor instance for local (non-Docker) installs.
+"""PeerSwap's own Tor instance for local (non-Docker) installs.
 
 BasicSwap doesn't run Tor itself: it expects a SOCKS proxy and a password-
 protected control port.  Upstream's Docker setup provides them with a Tor
@@ -86,7 +86,7 @@ def bootstrapProgress(settings: dict):
     except OSError:
         return None
     if "250 OK" not in r.split("\r\n")[0]:
-        raise RuntimeError("Tor rejected BasicSwap's control password.")
+        raise RuntimeError("Tor rejected PeerSwap's control password.")
     for part in r.split():
         if part.startswith("PROGRESS="):
             return int(part.split("=", 1)[1])
@@ -121,7 +121,7 @@ def start(data_dir: str, timeout: int) -> int:
         return 0
     paths = torPaths(data_dir)
     if not os.path.isfile(paths["torrc"]):
-        say(f"{paths['torrc']} is missing. Re-enable Tor in BasicSwap to recreate it.")
+        say(f"{paths['torrc']} is missing. Re-enable Tor in PeerSwap to recreate it.")
         return 1
     host = settings.get("tor_proxy_host", "127.0.0.1")
     socks_port = int(settings.get("tor_proxy_port", 9050))
@@ -137,7 +137,7 @@ def start(data_dir: str, timeout: int) -> int:
                     raise RuntimeError
             except Exception:
                 say(
-                    f"Port {busy[0]} is in use by another program, so BasicSwap's Tor "
+                    f"Port {busy[0]} is in use by another program, so PeerSwap's Tor "
                     "can't start. Stop that program or change the Tor ports."
                 )
                 return 1
@@ -164,7 +164,7 @@ def start(data_dir: str, timeout: int) -> int:
                 start_new_session=True,
                 close_fds=True,
             )
-            say(f"Starting BasicSwap's Tor (SOCKS {host}:{socks_port}).")
+            say(f"Starting PeerSwap's Tor (SOCKS {host}:{socks_port}).")
 
     deadline = time.time() + timeout
     last = -1
@@ -181,7 +181,7 @@ def start(data_dir: str, timeout: int) -> int:
             return 0
         time.sleep(1)
     say(
-        f"Tor hasn't finished connecting after {timeout}s; BasicSwap will keep "
+        f"Tor hasn't finished connecting after {timeout}s; PeerSwap will keep "
         f"waiting for it. Log: {paths['log']}"
     )
     return 0
@@ -191,14 +191,14 @@ def stop(data_dir: str) -> int:
     paths = torPaths(data_dir)
     pid = ourPid(paths)
     if pid is None:
-        say("BasicSwap's Tor isn't running.")
+        say("PeerSwap's Tor isn't running.")
         return 0
     os.kill(pid, signal.SIGTERM)
     for _ in range(50):
         try:
             os.kill(pid, 0)
         except OSError:
-            say("Stopped BasicSwap's Tor.")
+            say("Stopped PeerSwap's Tor.")
             return 0
         time.sleep(0.2)
     say(f"Tor (pid {pid}) is still shutting down.")
@@ -220,7 +220,7 @@ def main() -> int:
             print(__doc__)
             return 2
     if not os.path.isfile(os.path.join(data_dir, "basicswap.json")):
-        say(f"No BasicSwap install in {data_dir}.")
+        say(f"No PeerSwap install in {data_dir}.")
         return 1
     return stop(data_dir) if do_stop else start(data_dir, timeout)
 

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-# Copyright (c) 2026 The BasicSwap developers
+# Copyright (c) 2026 The PeerSwap developers
 # Distributed under the MIT software license, see the accompanying
 # file LICENSE or http://www.opensource.org/licenses/mit-license.php.
 
@@ -8,7 +8,7 @@
 
 The install is a git checkout of the repository named in config.json. Checking for
 an update fetches the configured remote/branch and compares commits; updating
-fast-forwards the checkout (run by the coin manager helper while BasicSwap is
+fast-forwards the checkout (run by the coin manager helper while PeerSwap is
 stopped), reinstalls Python dependencies if they changed, and restarts."""
 
 import hashlib
@@ -23,7 +23,7 @@ INSTALL_STAMP = ".bsx-install-stamp"  # also written by init.sh
 GIT_TIMEOUT = 60
 
 DEFAULT_CONFIG = {
-    "name": "BasicSwap XEQM",
+    "name": "PeerSwap",
     "version": "unknown",
     "maintainer": "PeerLabX",
     "repository": "",

@@ -103,7 +103,12 @@ env = Environment(
 )
 env.filters["formatts"] = format_timestamp
 
-APP_VERSION = loadAppConfig()["version"]
+_APP_CONFIG = loadAppConfig()
+APP_VERSION = _APP_CONFIG["version"]
+APP_NAME = _APP_CONFIG.get("name") or "PeerSwap"
+# A global, so every template (login, error and info pages too) has it.
+env.globals["app_name"] = APP_NAME
+env.globals["app_version"] = APP_VERSION
 
 
 def extractDomain(url):
@@ -524,7 +529,7 @@ class HttpHandler(BaseHTTPRequestHandler):
             # Tokens are per process, so this is almost always a page loaded
             # before BasicSwap restarted (e.g. after adding a coin).
             messages.append(
-                "This page expired because BasicSwap restarted since it was "
+                "This page expired because PeerSwap restarted since it was "
                 "loaded. Nothing was changed: reload the page and try again."
             )
             return None
@@ -685,7 +690,7 @@ class HttpHandler(BaseHTTPRequestHandler):
         return self.render_template(
             template,
             {
-                "title_str": "BasicSwap Info",
+                "title_str": APP_NAME + " Info",
                 "message_str": info_str,
                 "summary": summary,
             },
@@ -699,7 +704,7 @@ class HttpHandler(BaseHTTPRequestHandler):
         return self.render_template(
             template,
             {
-                "title_str": "BasicSwap Error",
+                "title_str": APP_NAME + " Error",
                 "message_str": error_str,
                 "summary": summary,
             },
@@ -1569,7 +1574,7 @@ class HttpThread(threading.Thread, ThreadingHTTPServer):
         self.port_no = port_no
         self.allow_cors = allow_cors
         self.swap_client = swap_client
-        self.title = "BasicSwap - " + __version__
+        self.title = APP_NAME + " - " + APP_VERSION
         self.session_tokens = dict()
         self.session_tokens["csrf"] = secrets.token_urlsafe(32)
         self.used_form_ids = dict()

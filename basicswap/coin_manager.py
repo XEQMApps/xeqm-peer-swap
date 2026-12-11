@@ -6,10 +6,10 @@
 
 """Coin manager: add coins and adjust blockchain storage from the web UI.
 
-Adding a coin needs basicswap-prepare, which can only run while BasicSwap is
+Adding a coin needs basicswap-prepare, which can only run while PeerSwap is
 stopped.  The UI writes a job file and launches basicswap/bin/coin_manager_job.py
-in its own session; that helper waits for BasicSwap to exit, runs prepare,
-applies any storage settings and starts BasicSwap again.
+in its own session; that helper waits for PeerSwap to exit, runs prepare,
+applies any storage settings and starts PeerSwap again.
 """
 
 import json
@@ -438,7 +438,7 @@ ACTIVE_JOB_STATES = (
 ACTIVE_JOB_MAX_AGE = 30 * 60
 
 
-# One job per BasicSwap process: once a job is launched this process is about
+# One job per PeerSwap process: once a job is launched this process is about
 # to stop, so every later request is refused.  The lock makes check-and-launch
 # atomic, as the HTTP server handles requests on parallel threads.
 _job_lock = threading.Lock()
@@ -470,12 +470,12 @@ def isJobActive(data_dir: str) -> bool:
 
 
 def _checkNoActiveJob(data_dir: str) -> None:
-    """Refuse a second job while one is pending: BasicSwap keeps serving pages
+    """Refuse a second job while one is pending: PeerSwap keeps serving pages
     for a few seconds while it shuts down, and a second post would overwrite
     the first job before its helper reads it."""
     if isJobActive(data_dir):
         raise ValueError(
-            "Another change is already being applied and BasicSwap is about to "
+            "Another change is already being applied and PeerSwap is about to "
             "restart. Wait for it to finish, then try again."
         )
 
@@ -485,7 +485,7 @@ def launchJob(
 ) -> None:
     """Write the job file and start the helper in its own session.
 
-    The caller stops BasicSwap afterwards; the helper waits for it to exit."""
+    The caller stops PeerSwap afterwards; the helper waits for it to exit."""
     global _job_launched
     with _job_lock:
         _checkNoActiveJob(swap_client.data_dir)
@@ -500,7 +500,7 @@ def _launchJob(swap_client, job: dict, restart: bool, wallet_password: str) -> N
     paths = jobPaths(data_dir)
     job = dict(job)
     # prepare writes Tor proxy settings into coin configs: point them at
-    # BasicSwap's own Tor instance (bin/tor_launcher.py).
+    # PeerSwap's own Tor instance (bin/tor_launcher.py).
     job["env"] = {**LOCAL_TOR_ENV, **job.get("env", {})}
     job["data_dir"] = data_dir
     job["wait_pid"] = os.getpid()
@@ -584,7 +584,7 @@ def _configuredSeeds(name: str, coin_settings: dict) -> list:
 def _xeqmAdminRequest(datadir: str, command: str, timeout_ms: int = 4000) -> dict:
     """Query xeqm-d over its local OxenMQ admin socket (<datadir>/lokid.sock).
 
-    The public RPC port BasicSwap uses refuses admin calls like
+    The public RPC port PeerSwap uses refuses admin calls like
     get_connections; the unix socket is only reachable by this user."""
     import zmq
 
@@ -810,7 +810,7 @@ def switchCoinMode(
     node and full local node.
 
     Updates basicswap.json and the daemon .conf.  Returns (message, job): job is
-    the helper job that must run while BasicSwap restarts."""
+    the helper job that must run while PeerSwap restarts."""
     if name not in XMR_FAMILY_SWITCHABLE:
         raise ValueError(f"{getDisplayName(name)} can't be switched here.")
     if new_mode not in switchableModes(name):
@@ -887,7 +887,7 @@ def switchCoinMode(
         if delete_chain and db_path and os.path.isdir(db_path):
             freed = formatBytes(dirSize(db_path, time_limit=10))
             job["post"] = {"delete_chain_dir": db_path}
-            msg += f"The local blockchain ({freed}) will be deleted after BasicSwap stops; wallets are kept."
+            msg += f"The local blockchain ({freed}) will be deleted after PeerSwap stops; wallets are kept."
         else:
             msg += "The local blockchain data stays on disk, so you can switch back without re-downloading."
 

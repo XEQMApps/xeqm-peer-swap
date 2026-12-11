@@ -2,7 +2,7 @@
 {% from 'style.html' import love_svg %}
 {% from 'macros.html' import page_header %}
 
-{{ page_header('Support BasicSwap Development', 'Help keep BasicSwap free and open-source. Your donations directly fund development, security audits, and community growth.', title_size='text-3xl', dots_style='all') }}
+{{ page_header('Support ' ~ app_name ~ ' Development', 'Help keep ' ~ app_name ~ ' and the BasicSwap software it is built on free and open-source. Your donations directly fund development, security audits, and community growth.', title_size='text-3xl', dots_style='all') }}
 
 <div class="xl:container mx-auto">
 
@@ -15,7 +15,7 @@
       </div>
       <div class="max-w-4xl mx-auto">
         <p class="text-lg text-coolGray-500 dark:text-gray-300 mb-6">
-          BasicSwap is completely free and open-source software that charges no fees for its use. The project is entirely funded by generous community donations from users who believe in decentralized, censorship-resistant trading.
+          {{ app_name }} is completely free and open-source software that charges no fees for its use. It is built on BasicSwap, which is entirely funded by generous community donations from users who believe in decentralized, censorship-resistant trading.
         </p>
         <p class="text-lg text-coolGray-500 dark:text-gray-300 mb-8">
           Your donations are vital to keeping this project alive, accelerating development, and expanding our reach to more users who value financial freedom and privacy.
@@ -79,6 +79,9 @@
                 <h3 class="mb-6 text-2xl text-coolGray-900 dark:text-white font-bold text-center">
                   Donation Addresses
                 </h3>
+                <p class="mb-6 -mt-3 text-sm text-center text-coolGray-500 dark:text-gray-300">
+                  The XEQM address supports {{ app_name }}. The other addresses go to the BasicSwap developers whose work {{ app_name }} is built on.
+                </p>
                 <div class="w-full pb-6 overflow-x-auto">
                   <table class="w-full text-lg lg:text-sm">
                     <thead class="uppercase">
@@ -103,7 +106,7 @@
                           <img class="h-7" src="/static/images/coins/XEQM.png" alt="XEQM">
                         </span>
                         XEQM (XEQM)
-                        <div class="text-xs font-normal text-gray-400 dark:text-gray-300 mt-1">Supports this XEQM edition</div>
+                        <div class="text-xs font-normal text-gray-400 dark:text-gray-300 mt-1">Supports {{ app_name }}</div>
                       </td>
                       <td class="py-3 px-6">
                         <input type="text" readonly

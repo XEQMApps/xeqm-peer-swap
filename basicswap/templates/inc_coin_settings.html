@@ -19,7 +19,7 @@
        {% endfor %}
       </select>
       <button type="submit" name="set_mode" value="{{ cmc.name }}" class="bsx-btn bsx-btn-primary bsx-btn-sm" data-switch-apply disabled
-        data-confirm="Change {{ cmc.display_name }}'s storage method? BasicSwap will restart to apply it.">Switch storage</button>
+        data-confirm="Change {{ cmc.display_name }}'s storage method? {{ app_name }} will restart to apply it.">Switch storage</button>
      </div>
      <p class="bsx-fhelp" data-switch-hint></p>
     </div>
@@ -62,7 +62,7 @@
      <option value="rpc" {% if ch.connection_type == 'rpc' %} selected{% endif %}>Full node (RPC)</option>
      <option value="electrum" {% if ch.connection_type == 'electrum' %} selected{% endif %}>Light wallet (Electrum)</option>
     </select>
-    <p class="bsx-fhelp">Applied with <strong>Save settings</strong>. Before switching, BasicSwap shows what happens to funds in the current wallet.</p>
+    <p class="bsx-fhelp">Applied with <strong>Save settings</strong>. Before switching, {{ app_name }} shows what happens to funds in the current wallet.</p>
    </div>
   </div>
   {% else %}

@@ -5,7 +5,7 @@
   <div id="bsx-coins-restarting" class="bsx-panel p-4 mb-4 flex items-center gap-3">
    <span class="bsx-spinner" aria-hidden="true"></span>
    <div>
-    <div class="font-semibold bsx-text">BasicSwap is restarting</div>
+    <div class="font-semibold bsx-text">{{ app_name }} is restarting</div>
     <div class="text-sm bsx-muted" id="bsx-coins-restart-state">Waiting for it to stop…</div>
    </div>
   </div>
@@ -31,7 +31,7 @@
      <label class="inline-flex items-center gap-2 bsx-text">
       <input type="hidden" name="auto_restart" value="false">
       <input type="checkbox" name="auto_restart" value="true" checked class="rounded">
-      Restart BasicSwap automatically after a change
+      Restart {{ app_name }} automatically after a change
      </label>
      {% endif %}
      {% if cm.wallets_encrypted %}
@@ -43,7 +43,7 @@
     </div>
    </div>
    <p class="text-xs bsx-muted mt-4">
-    Changes need BasicSwap to restart. Adding a coin downloads and verifies its software, creates its wallet from your Particl seed and then starts syncing; the wallet page shows progress.
+    Changes need {{ app_name }} to restart. Adding a coin downloads and verifies its software, creates its wallet from your Particl seed and then starts syncing; the wallet page shows progress.
     {% if cm.swaps_in_progress %}<span class="bsx-chip bsx-chip-warn ml-1">{{ cm.swaps_in_progress }} swap{{ 's' if cm.swaps_in_progress != 1 }} in progress: changes are blocked until they finish</span>{% endif %}
    </p>
   </div>
@@ -161,7 +161,7 @@
 
     <button type="submit" name="add_coin" value="{{ c.name }}" class="bsx-btn bsx-btn-primary justify-center mt-auto"
       {% if cm.docker_mode or cm.swaps_in_progress %}disabled{% endif %}
-      data-confirm="Add {{ c.display_name }}? BasicSwap will stop, set up the coin and start again. This can take a few minutes.">Add {{ c.display_name }}</button>
+      data-confirm="Add {{ c.display_name }}? {{ app_name }} will stop, set up the coin and start again. This can take a few minutes.">Add {{ c.display_name }}</button>
    </div>
    {% else %}
    <p class="bsx-muted text-sm">Every supported coin is installed.</p>
@@ -169,7 +169,7 @@
   </div>
 
   <p class="text-xs bsx-muted mt-6">
-   Disabling a coin stops its node and hides it but keeps its wallet and blockchain data, so it can be turned back on. To free the disk space, delete the coin's folder in the BasicSwap data directory after disabling it.
+   Disabling a coin stops its node and hides it but keeps its wallet and blockchain data, so it can be turned back on. To free the disk space, delete the coin's folder in the {{ app_name }} data directory after disabling it.
    Log of the last change: <code>{{ cm.job_log }}</code>
   </p>
   </form>
@@ -318,7 +318,7 @@
   });
 
   // One change at a time: the first Coin Manager action locks the whole form
-  // (and the About update) until BasicSwap has restarted.
+  // (and the About update) until {{ app_name }} has restarted.
   var CM_ACTIONS = ['add_coin', 'set_mode', 'set_prune', 'enable_coin', 'disable_coin', 'restart_now'];
   var coinsForm = document.getElementById('coins-form');
   function lockCoinManager(message) {
@@ -333,7 +333,7 @@
       panel.id = 'bsx-coins-restarting';
       panel.className = 'bsx-panel p-4 mb-4 flex items-center gap-3';
       panel.innerHTML = '<span class="bsx-spinner" aria-hidden="true"></span><div><div class="font-semibold bsx-text"></div>' +
-        '<div class="text-sm bsx-muted">BasicSwap will stop, apply it and start again. Other changes are locked until then.</div></div>';
+        '<div class="text-sm bsx-muted">{{ app_name }} will stop, apply it and start again. Other changes are locked until then.</div></div>';
       coinsForm.parentNode.insertBefore(panel, coinsForm);
       panel.querySelector('.font-semibold').textContent = message;
     }
@@ -364,7 +364,7 @@
   var started = Date.now();
   function poll() {
     fetch('/json/help', { cache: 'no-store' }).then(function (r) {
-      // The job's holding page answers while BasicSwap is down: show it.
+      // The job's holding page answers while {{ app_name }} is down: show it.
       if (r.headers.get('X-BSX-Maintenance')) { window.location.href = '/settings?r=' + Date.now() + '#coinmanager'; return; }
       if (wentDown) {
         stateEl.textContent = 'Back online, reloading…';
@@ -372,7 +372,7 @@
         return;
       }
       if (Date.now() - started > 120000) {
-        stateEl.textContent = 'BasicSwap is still running. Reload this page to check.';
+        stateEl.textContent = '{{ app_name }} is still running. Reload this page to check.';
         return;
       }
       setTimeout(poll, 2000);

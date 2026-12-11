@@ -233,9 +233,9 @@
        <div class="mb-4">
         <label class="flex items-center">
          <input type="checkbox" id="autostart-amm" name="autostart" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600" {% if amm_autostart %}checked{% endif %}>
-         <span class="ml-2 text-sm font-medium text-gray-900 dark:text-gray-300">Auto-start with BasicSwap</span>
+         <span class="ml-2 text-sm font-medium text-gray-900 dark:text-gray-300">Auto-start with {{ app_name }}</span>
         </label>
-        <small class="text-xs text-gray-500 dark:text-gray-400 ml-6">Automatically start AMM when BasicSwap starts</small>
+        <small class="text-xs text-gray-500 dark:text-gray-400 ml-6">Automatically start AMM when {{ app_name }} starts</small>
        </div>
 
        {% if debug_ui_mode %}
@@ -447,7 +447,7 @@
                     <p class="text-sm font-medium text-gray-700 dark:text-gray-300"><strong>Script Behavior</strong></p>
                     <ul class="mt-2 space-y-2 text-sm text-gray-600 dark:text-gray-400">
                       <li class="break-words"><span class="font-semibold">main_loop_delay:</span> Seconds between main loop iterations (10-1000)</li>
-                      <li class="break-words"><span class="font-semibold">auth:</span> Basicswap API auth string, e.g., "admin:password", for running createoffers.py standalone. Ignored when the AMM is started by BasicSwap (it uses a temporary token) or if client auth is not enabled.</li>
+                      <li class="break-words"><span class="font-semibold">auth:</span> {{ app_name }} API auth string, e.g., "admin:password", for running createoffers.py standalone. Ignored when the AMM is started by {{ app_name }} (it uses a temporary token) or if client auth is not enabled.</li>
                       <li class="break-words"><span class="font-semibold">wallet_port_override:</span> If needed, uncomment and set to override wallet API port (for testing only)</li>
                     </ul>
                   </div>

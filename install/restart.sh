@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Restart BasicSwap: stop it cleanly (like Ctrl+C), wait for it and its coin
+# Restart PeerSwap: stop it cleanly (like Ctrl+C), wait for it and its coin
 # daemons to exit, then start it again with ./install/init.sh.
 #
 # Usage: ./install/restart.sh [options]
 #   --datadir=DIR     Data directory (default: $BSX_DATADIR or ~/.basicswap)
 #   --venv=DIR        Python virtualenv (default: <repo>/.venv)
 #   --timeout=SECS    How long to wait for a clean shutdown (default: 180)
-#   --stop            Only stop BasicSwap; don't start it again
+#   --stop            Only stop PeerSwap; don't start it again
 #   --no-browser      Print the URL instead of opening a browser
 #   -h, --help        Show this help
 #
-# It never force-kills BasicSwap: if the shutdown takes longer than --timeout,
+# It never force-kills PeerSwap: if the shutdown takes longer than --timeout,
 # it stops and tells you, so wallets and daemons are never cut off mid-write.
 
 set -euo pipefail
@@ -45,7 +45,7 @@ DATADIR="${DATADIR%/}"
 VENV="${VENV/#\~/$HOME}"
 case "$TIMEOUT" in ''|*[!0-9]*) die "--timeout must be a number of seconds." ;; esac
 [ "$(id -u)" -ne 0 ] || die "Don't run this as root; run it as the user that owns the wallets."
-[ -f "$DATADIR/basicswap.json" ] || die "No BasicSwap install found in $DATADIR. Run ./install/init.sh first."
+[ -f "$DATADIR/basicswap.json" ] || die "No PeerSwap install found in $DATADIR. Run ./install/init.sh first."
 
 self=$$
 pids_matching() {  # pids whose command line contains $1 (trailing space = end of argument)
@@ -67,22 +67,22 @@ for pid in $(pids_matching "--datadir=$DATADIR "); do
 done
 
 if [ ${#job_pids[@]} -gt 0 ]; then
-  die "Setup, an update or a Coin Manager job is in progress (pid ${job_pids[*]}). It restarts BasicSwap itself when it finishes; check Settings -> Coin Manager or $DATADIR/coin_manager.log."
+  die "Setup, an update or a Coin Manager job is in progress (pid ${job_pids[*]}). It restarts PeerSwap itself when it finishes; check Settings -> Coin Manager or $DATADIR/coin_manager.log."
 fi
 
 if [ ${#run_pids[@]} -eq 0 ]; then
-  say "BasicSwap isn't running."
+  say "PeerSwap isn't running."
 else
-  say "Stopping BasicSwap (pid ${run_pids[*]})… this can take a minute while coin daemons shut down."
+  say "Stopping PeerSwap (pid ${run_pids[*]})… this can take a minute while coin daemons shut down."
   kill -INT "${run_pids[@]}" 2>/dev/null || true
   waited=0
   while alive "${run_pids[@]}"; do
     if [ "$waited" -ge "$TIMEOUT" ]; then
-      die "BasicSwap is still shutting down after ${TIMEOUT}s. Wait and run ./install/restart.sh again, or use --timeout=SECS. It was not force-killed."
+      die "PeerSwap is still shutting down after ${TIMEOUT}s. Wait and run ./install/restart.sh again, or use --timeout=SECS. It was not force-killed."
     fi
     sleep 2; waited=$((waited + 2))
   done
-  say "BasicSwap stopped."
+  say "PeerSwap stopped."
 fi
 
 # Coin daemons and wallet RPCs run with paths inside the data dir; wait for any
@@ -101,7 +101,7 @@ while :; do
   [ ${#left[@]} -eq 0 ] && break
   if [ "$waited" -ge 60 ]; then
     warn "Still running from $DATADIR (pid ${left[*]}): $(ps -o comm= -p "${left[@]}" | tr '\n' ' ')"
-    die "Not starting BasicSwap while these are running. Check them, then run ./install/restart.sh again."
+    die "Not starting PeerSwap while these are running. Check them, then run ./install/restart.sh again."
   fi
   [ "$waited" -eq 0 ] && say "Waiting for coin daemons to exit…"
   sleep 2; waited=$((waited + 2))
@@ -109,5 +109,5 @@ done
 
 [ "$START" -eq 1 ] || { say "Stopped. Start it again with ./install/init.sh"; exit 0; }
 
-say "Starting BasicSwap…"
+say "Starting PeerSwap…"
 exec "$SCRIPT_DIR/init.sh" --datadir="$DATADIR" --venv="$VENV" "${INIT_ARGS[@]}"

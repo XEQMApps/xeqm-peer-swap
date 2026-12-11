@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-# Copyright (c) 2026 The BasicSwap developers
+# Copyright (c) 2026 The PeerSwap developers
 # Distributed under the MIT software license, see the accompanying
 # file LICENSE or http://www.opensource.org/licenses/mit-license.php.
 
@@ -10,7 +10,7 @@
 Serves a local page where the user either creates a new wallet (a newly generated
 Particl recovery phrase, shown once) or restores from an existing phrase. After the
 user confirms they saved it (or enters a valid one), the phrase is piped to basicswap-prepare
-over stdin (never argv, never disk), a Particl-only install is created, BasicSwap
+over stdin (never argv, never disk), a Particl-only install is created, PeerSwap
 is started and the browser is sent to it. Other coins are added later from the
 Coin Manager.
 
@@ -89,7 +89,7 @@ def writePrivate(path: str, text: str) -> None:
 
 
 def startupFailure(console: str) -> str:
-    msg = "BasicSwap exited during startup, see {}".format(console)
+    msg = "PeerSwap exited during startup, see {}".format(console)
     try:
         with open(console, errors="replace") as fp:
             tail = fp.read()[-20000:]
@@ -99,7 +99,7 @@ def startupFailure(console: str) -> str:
         if "Unable to bind" in line:
             return (
                 line.split("Error:", 1)[-1].strip()
-                + " Another node or BasicSwap is using that port; stop it and try again."
+                + " Another node or PeerSwap is using that port; stop it and try again."
             )
     return msg
 
@@ -149,7 +149,7 @@ def runLogged(st: SetupState, cmd: list, env: dict, what: str) -> None:
 
 
 def setupTor(st: SetupState, env: dict) -> None:
-    """Turn on Tor for the new install and start BasicSwap's Tor instance."""
+    """Turn on Tor for the new install and start PeerSwap's Tor instance."""
     with open(os.path.join(st.data_dir, "basicswap.json")) as fp:
         enabled = json.load(fp).get("use_tor", False)
     if not enabled:
@@ -195,7 +195,7 @@ def runSetup(st: SetupState) -> None:
         with st.lock:
             st.state = "starting"
         st.ui_url = readUiUrl(st.data_dir)
-        st.addLog("Starting BasicSwap…")
+        st.addLog("Starting PeerSwap…")
         console = os.path.join(st.data_dir, "run-console.log")
         fd = os.open(console, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
         run = subprocess.Popen(
@@ -220,9 +220,9 @@ def runSetup(st: SetupState) -> None:
             except Exception:
                 time.sleep(2)
         else:
-            raise RuntimeError("BasicSwap did not answer at {}".format(st.ui_url))
+            raise RuntimeError("PeerSwap did not answer at {}".format(st.ui_url))
 
-        st.addLog("BasicSwap is running at {}".format(st.ui_url))
+        st.addLog("PeerSwap is running at {}".format(st.ui_url))
         with st.lock:
             st.phrase = None
             st.state = "done"
@@ -318,22 +318,22 @@ def validatePhrase(phrase: str) -> str:
 
 def choicePage(base: str) -> bytes:
     body = """
-<h1>Set up BasicSwap</h1>
-<p class="muted">BasicSwap's wallets all come from one Particl recovery phrase. Start a new one, or restore the phrase you already have.</p>
+<h1>Set up PeerSwap</h1>
+<p class="muted">PeerSwap's wallets all come from one Particl recovery phrase. Start a new one, or restore the phrase you already have.</p>
 
 <a class="card choice" href="{base}new">
  <div class="title">New install</div>
  <h2>Create a new wallet</h2>
- <p class="muted">Generates a new 24-word recovery phrase. You'll write it down, then BasicSwap starts.</p>
+ <p class="muted">Generates a new 24-word recovery phrase. You'll write it down, then PeerSwap starts.</p>
 </a>
 
 <a class="card choice" href="{base}restore">
  <div class="title">Existing phrase</div>
  <h2>Restore from Particl recovery phrase</h2>
- <p class="muted">Enter the phrase from an earlier BasicSwap or Particl wallet. Your Particl funds reappear after the wallet rescans; other coins come back when you add them in Coin Manager.</p>
+ <p class="muted">Enter the phrase from an earlier PeerSwap, BasicSwap or Particl wallet. Your Particl funds reappear after the wallet rescans; other coins come back when you add them in Coin Manager.</p>
 </a>
 """.format(base=html.escape(base))
-    return page("Set up BasicSwap", body)
+    return page("Set up PeerSwap", body)
 
 
 def restorePage(base: str, error: str = "", phrase: str = "") -> bytes:
@@ -356,7 +356,7 @@ def restorePage(base: str, error: str = "", phrase: str = "") -> bytes:
 <div class="card warn">
  <div class="title">Before you restore</div>
  <ul>
-  <li>Don't run the same phrase in two BasicSwap installs at the same time; swaps from both would clash.</li>
+  <li>Don't run the same phrase in two PeerSwap installs at the same time; swaps from both would clash.</li>
   <li>The Particl balance can take a while to appear while the wallet rescans the chain.</li>
  </ul>
 </div>
@@ -368,7 +368,7 @@ def restorePage(base: str, error: str = "", phrase: str = "") -> bytes:
     script = """
 document.querySelector('form').addEventListener('submit',function(){var b=document.getElementById('restore');b.disabled=true;b.textContent='Restoring…';});
 """
-    return page("Restore BasicSwap", body, script)
+    return page("Restore PeerSwap", body, script)
 
 
 def phrasePage(base: str, nonce: str, phrase: str) -> bytes:
@@ -389,8 +389,8 @@ def phrasePage(base: str, nonce: str, phrase: str) -> bytes:
 <div class="card warn">
  <div class="title">Why this matters</div>
  <ul>
-  <li>This phrase is the master key for <strong>every</strong> wallet BasicSwap creates; all other coins you add later are derived from it.</li>
-  <li>It is the only way to recover your funds. BasicSwap does not store it and cannot show it again.</li>
+  <li>This phrase is the master key for <strong>every</strong> wallet PeerSwap creates; all other coins you add later are derived from it.</li>
+  <li>It is the only way to recover your funds. PeerSwap does not store it and cannot show it again.</li>
   <li>Keep it offline (on paper is best). Anyone who has it can take your funds.</li>
   <li>If you copied it, paste it somewhere safe now, then clear your clipboard.</li>
  </ul>
@@ -401,7 +401,7 @@ def phrasePage(base: str, nonce: str, phrase: str) -> bytes:
  <label class="check"><input type="checkbox" name="confirm" value="1" id="confirm">
   <span>I have written down or safely stored all 24 words, in order. I understand this phrase will not be shown again.</span></label>
  <div class="row">
-  <button type="submit" class="btn btn-primary" id="launch" disabled>Launch BasicSwap</button>
+  <button type="submit" class="btn btn-primary" id="launch" disabled>Launch PeerSwap</button>
   <span class="muted">Sets up the Particl wallet only. Add other coins afterwards in Settings → Coin Manager.</span>
  </div>
 </form>
@@ -416,12 +416,12 @@ document.getElementById('copy').addEventListener('click',function(){
 });
 document.querySelector('form').addEventListener('submit',function(){l.disabled=true;l.textContent='Launching…';});
 """
-    return page("Set up BasicSwap", body, script)
+    return page("Set up PeerSwap", body, script)
 
 
 def progressPage(base: str) -> bytes:
     body = """
-<h1>Setting up BasicSwap</h1>
+<h1>Setting up PeerSwap</h1>
 <p class="muted" id="status">Working…</p>
 <div class="card"><div class="title">Progress</div><pre id="log"></pre></div>
 <div class="row" id="actions"></div>
@@ -433,18 +433,18 @@ function tick(){fetch(base+'status',{cache:'no-store'}).then(function(r){return 
  log.textContent=s.log.join('\\n');if(atEnd)log.scrollTop=log.scrollHeight;
  var st=document.getElementById('status'),act=document.getElementById('actions');
  if(s.state==='preparing'){st.textContent=(s.restoring?'Restoring':'Setting up')+' the Particl wallet (downloads Particl Core first). This can take a few minutes…';}
- else if(s.state==='starting'){st.textContent='Starting BasicSwap…';}
- else if(s.state==='done'){st.innerHTML='<span class="ok">BasicSwap is running.</span> Opening it now…';setTimeout(function(){location.href=s.ui_url;},1200);return;}
+ else if(s.state==='starting'){st.textContent='Starting PeerSwap…';}
+ else if(s.state==='done'){st.innerHTML='<span class="ok">PeerSwap is running.</span> Opening it now…';setTimeout(function(){location.href=s.ui_url;},1200);return;}
  else if(s.state==='failed'){st.innerHTML='<span class="bad">Setup failed:</span> '+s.error.replace(/[<>&]/g,'');
   act.innerHTML='<form method="post" action="'+base+'retry"><button class="btn btn-primary">Try again</button></form><span class="muted">Retrying uses the same recovery phrase you saved.</span>';return;}
  setTimeout(tick,1500);}).catch(function(){setTimeout(tick,2000);});}
 tick();
 """ % json.dumps(base)
-    return page("Setting up BasicSwap", body, script)
+    return page("Setting up PeerSwap", body, script)
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "BasicSwapSetup"
+    server_version = "PeerSwapSetup"
     sys_version = ""
 
     def log_message(self, fmt, *args):  # keep the terminal quiet
@@ -664,7 +664,7 @@ def main():
         printUsage()
         return 1
     if os.path.exists(os.path.join(data_dir, "basicswap.json")):
-        print("BasicSwap is already set up in {}; nothing to do.".format(data_dir))
+        print("PeerSwap is already set up in {}; nothing to do.".format(data_dir))
         return 0
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
@@ -674,11 +674,11 @@ def main():
     if open_browser:
         openBrowser(url)
     printLink(
-        "Open this link in your browser to set up BasicSwap:",
+        "Open this link in your browser to set up PeerSwap:",
         url,
         [
             "If a browser opened already, you're on the right page.",
-            "Keep this terminal open until BasicSwap has started.",
+            "Keep this terminal open until PeerSwap has started.",
         ],
     )
 
@@ -699,7 +699,7 @@ def main():
         server.server_close()
     st = server.setup_state
     printLink(
-        "BasicSwap is running. Open it here:",
+        "PeerSwap is running. Open it here:",
         st.ui_url,
         [
             "Logs: {}".format(os.path.join(data_dir, "run-console.log")),

@@ -14,7 +14,7 @@
  </section>
  <section class="bsx-pagehead px-4 pt-2 pb-2">
   <h1 class="text-2xl font-semibold">Settings</h1>
-  <p class="text-sm mt-0.5">Manage your BasicSwap client, coins, networks and security.</p>
+  <p class="text-sm mt-0.5">Manage your {{ app_name }} client, coins, networks and security.</p>
  </section>
  {% include 'inc_messages.html' %}
 
@@ -75,7 +75,7 @@
        {% else %}<span class="bsx-chip">Disabled</span>{% endif %}
       </h5>
       {% if n.restart_required %}
-      <p class="bsx-fnote bsx-fnote-warn">Restart BasicSwap for this change to take effect.</p>
+      <p class="bsx-fnote bsx-fnote-warn">Restart {{ app_name }} for this change to take effect.</p>
       {% endif %}
 
       <div class="bsx-frow">
@@ -320,7 +320,7 @@
          {% for c in swap_wallets_prune.coins %}
          <p>{{ c.name }}: {{ c.count }} swap wallet caches ({{ '%.1f'|format(c.mb) }} MB) not used in {{ swap_wallets_prune.days }} days</p>
          {% else %}
-         <p>No Monero or Wownero wallet managed by BasicSwap is active.</p>
+         <p>No Monero or Wownero wallet managed by {{ app_name }} is active.</p>
          {% endfor %}
          <div class="bsx-inline mt-2">
           {% if prune_total > 0 %}
@@ -411,7 +411,7 @@
       <span class="bsx-flabel">Wallet encryption</span>
       <div class="bsx-ffield">
        <a href="/changepassword" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Change / set wallet password</a>
-       <p class="bsx-fhelp">Encrypts every coin's wallet with one password; BasicSwap asks for it on each start. Leave the current password empty the first time you set one.</p>
+       <p class="bsx-fhelp">Encrypts every coin's wallet with one password; {{ app_name }} asks for it on each start. Leave the current password empty the first time you set one.</p>
       </div>
      </div>
     </section>
@@ -497,7 +497,7 @@
        <label class="bsx-flabel" for="check_updates">Update notifications</label>
        <div class="bsx-ffield">
         <div class="bsx-inline">
-         <label class="bsx-check" style="margin-top:0"><input type="checkbox" id="check_updates" name="check_updates" value="true"{% if notification_settings.check_updates %} checked{% endif %}> <span>Check for BasicSwap updates</span></label>
+         <label class="bsx-check" style="margin-top:0"><input type="checkbox" id="check_updates" name="check_updates" value="true"{% if notification_settings.check_updates %} checked{% endif %}> <span>Check for upstream BasicSwap releases</span></label>
          <button type="button" data-check-updates class="bsx-btn bsx-btn-ghost bsx-btn-sm">Check now</button>
         </div>
        </div>
@@ -577,7 +577,7 @@
          <option {% if tor_settings.use_tor %}selected{% endif %} value="true">On</option>
          <option {% if not tor_settings.use_tor %}selected{% endif %} value="false">Off</option>
         </select>
-        <p class="bsx-fhelp">Sends BasicSwap's connections (Particl, Bitcoin and Monero nodes, Electrum servers, remote nodes, Nostr relays, price lookups) through Tor, so they don't see your IP address. Changing it restarts BasicSwap.</p>
+        <p class="bsx-fhelp">Sends {{ app_name }}'s connections (Particl, Bitcoin and Monero nodes, Electrum servers, remote nodes, Nostr relays, price lookups) through Tor, so they don't see your IP address. Changing it restarts {{ app_name }}.</p>
         <p class="bsx-fhelp">An XEQM <strong>full node</strong> can't use Tor and still connects to its peers directly. For XEQM privacy, use a remote node: its wallet connection goes through Tor.</p>
        </div>
       </div>
@@ -586,12 +586,12 @@
        <span class="bsx-flabel">Tor proxy</span>
        <div class="bsx-ffield">
         <code class="bsx-mono">{{ tor_settings.proxy_host }}:{{ tor_settings.proxy_port }}</code> <span class="bsx-muted text-sm">· control port {{ tor_settings.control_port }}</span>
-        <p class="bsx-fhelp">BasicSwap's own Tor, started by install/init.sh and kept separate from any system Tor.</p>
+        <p class="bsx-fhelp">{{ app_name }}'s own Tor, started by install/init.sh and kept separate from any system Tor.</p>
        </div>
       </div>
       {% endif %}
       <div class="bsx-fsave">
-       <button name="apply_tor" value="Apply" type="submit" class="bsx-btn bsx-btn-primary" data-confirm="Change the Tor setting? BasicSwap will stop, apply it and start again.">Save settings</button>
+       <button name="apply_tor" value="Apply" type="submit" class="bsx-btn bsx-btn-primary" data-confirm="Change the Tor setting? {{ app_name }} will stop, apply it and start again.">Save settings</button>
       </div>
      </section>
     </div>
@@ -607,7 +607,7 @@
      });
      {% if cm.job_active %}
      f.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
-     // Follow BasicSwap through the restart: the job's holding page, then back here.
+     // Follow {{ app_name }} through the restart: the job's holding page, then back here.
      var wentDown = false;
      (function poll() {
        fetch('/json/help', { cache: 'no-store' }).then(function (r) {
@@ -632,7 +632,7 @@
       <span class="bsx-flabel">Updating</span>
       <div class="bsx-ffield bsx-inline">
        <span class="bsx-spinner" aria-hidden="true"></span>
-       <span id="bsx-about-restart-state">Waiting for BasicSwap to stop…</span>
+       <span id="bsx-about-restart-state">Waiting for {{ app_name }} to stop…</span>
       </div>
      </div>
     </section>
@@ -727,8 +727,8 @@
        <div class="bsx-ffield">
         {% if chk.can_update %}
         <button type="submit" name="about_update" value="{{ chk.target }}" class="bsx-btn bsx-btn-primary bsx-btn-sm"
-         data-confirm="Update to {{ chk.latest_version }}? BasicSwap will stop, update and start again. Make sure no swaps are in progress.">Update now</button>
-        <p class="bsx-fhelp">BasicSwap stops, downloads the update, reinstalls Python packages if they changed, and starts again. Your wallets and settings are kept.</p>
+         data-confirm="Update to {{ chk.latest_version }}? {{ app_name }} will stop, update and start again. Make sure no swaps are in progress.">Update now</button>
+        <p class="bsx-fhelp">{{ app_name }} stops, downloads the update, reinstalls Python packages if they changed, and starts again. Your wallets and settings are kept.</p>
         {% else %}
         <p class="bsx-fhelp bsx-fhelp-warn">{{ chk.blocked }}</p>
         {% endif %}
@@ -770,14 +770,14 @@
      var wentDown = false, started = Date.now();
      function poll() {
        fetch('/json/help', { cache: 'no-store' }).then(function (r) {
-         // The job's holding page answers while BasicSwap is down: show it.
+         // The job's holding page answers while {{ app_name }} is down: show it.
          if (r.headers.get('X-BSX-Maintenance')) { window.location.href = '/settings?r=' + Date.now() + '#about'; return; }
          if (wentDown) {
            stateEl.textContent = 'Back online, reloading…';
            window.location.href = '/settings?r=' + Date.now() + '#about';
            return;
          }
-         if (Date.now() - started > 120000) { stateEl.textContent = 'BasicSwap is still running. Reload this page to check.'; return; }
+         if (Date.now() - started > 120000) { stateEl.textContent = '{{ app_name }} is still running. Reload this page to check.'; return; }
          setTimeout(poll, 2000);
        }).catch(function () {
          wentDown = true;
@@ -790,7 +790,7 @@
    })();
    </script>
    {% else %}
-   <div class="bsx-form"><p class="bsx-fintro">Restart BasicSwap to load the About page.</p></div>
+   <div class="bsx-form"><p class="bsx-fintro">Restart {{ app_name }} to load the About page.</p></div>
    {% endif %}
   </div>
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# BasicSwap (XEQM edition) installer and launcher for Linux.
+# PeerSwap installer and launcher for Linux.
 #
 # First run:  installs system packages and Python dependencies, then opens a
 #             one-time setup page that shows your Particl recovery phrase and
 #             creates a Particl-only install. Add other coins later in
 #             Settings -> Coin Manager.
-# Later runs: starts BasicSwap (if it isn't running) and opens it.
+# Later runs: starts PeerSwap (if it isn't running) and opens it.
 #
 # Usage: ./install/init.sh [options]
 #   --datadir=DIR            Data directory (default: $BSX_DATADIR or ~/.basicswap)
@@ -13,7 +13,7 @@
 #   --setup-port=N           Port for the one-time setup page (default: 12699)
 #   --skip-system-packages   Don't check/install OS packages
 #   --no-browser             Print URLs instead of opening a browser
-#   --no-tor                 First setup only: don't route BasicSwap through Tor
+#   --no-tor                 First setup only: don't route PeerSwap through Tor
 #                            (Tor is on by default; change it later in Settings -> Tor)
 #   --prepare-arg=ARG        Extra basicswap-prepare argument for first setup (repeatable)
 #   -h, --help               Show this help
@@ -179,7 +179,7 @@ print_link() {
 
 # ---------------------------------------------------------------- first-run setup
 if [ ! -f "$DATADIR/basicswap.json" ]; then
-  say "No BasicSwap install in $DATADIR, starting first-time setup."
+  say "No PeerSwap install in $DATADIR, starting first-time setup."
   setup_args=(--datadir="$DATADIR" --port="$SETUP_PORT")
   [ "$OPEN_BROWSER" -eq 1 ] || setup_args+=(--no-browser)
   [ "$USE_TOR" -eq 1 ] || setup_args+=(--no-tor)
@@ -199,28 +199,28 @@ EOF
 
 if curl -fsS -o /dev/null --max-time 3 "$ui_url" 2>/dev/null; then
   open_url "$ui_url"
-  print_link "BasicSwap is already running. Open it here:" "$ui_url"
+  print_link "PeerSwap is already running. Open it here:" "$ui_url"
   exit 0
 fi
 
-# BasicSwap's own Tor (only if this install uses Tor): it must be up first, as
-# BasicSwap and its coin daemons connect through it.
+# PeerSwap's own Tor (only if this install uses Tor): it must be up first, as
+# PeerSwap and its coin daemons connect through it.
 cd "$REPO_DIR"
 "$PY" -m basicswap.bin.tor_launcher --datadir="$DATADIR" \
-  || die "Tor didn't start, see above. BasicSwap needs it because this install routes through Tor (Settings -> Tor turns it off)."
+  || die "Tor didn't start, see above. PeerSwap needs it because this install routes through Tor (Settings -> Tor turns it off)."
 
-say "Starting BasicSwap…"
+say "Starting PeerSwap…"
 setsid "$PY" -m basicswap.bin.run --datadir="$DATADIR" >> "$DATADIR/run-console.log" 2>&1 < /dev/null &
 run_pid=$!
 for _ in $(seq 1 150); do
   if curl -fsS -o /dev/null --max-time 3 "$ui_url" 2>/dev/null; then
     open_url "$ui_url"
-    print_link "BasicSwap is running. Open it here:" "$ui_url" \
+    print_link "PeerSwap is running. Open it here:" "$ui_url" \
       "Logs: $DATADIR/run-console.log (pid $run_pid)" \
       "Stop it from Settings → Shutdown; start it again with ./install/init.sh"
     exit 0
   fi
-  kill -0 "$run_pid" 2>/dev/null || die "BasicSwap exited during startup. See $DATADIR/run-console.log"
+  kill -0 "$run_pid" 2>/dev/null || die "PeerSwap exited during startup. See $DATADIR/run-console.log"
   sleep 2
 done
-die "BasicSwap did not answer at $ui_url. See $DATADIR/run-console.log"
+die "PeerSwap did not answer at $ui_url. See $DATADIR/run-console.log"

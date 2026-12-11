@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-# Copyright (c) 2026 The BasicSwap developers
+# Copyright (c) 2026 The PeerSwap developers
 # Distributed under the MIT software license, see the accompanying
 # file LICENSE or http://www.opensource.org/licenses/mit-license.php.
 
@@ -59,7 +59,7 @@ def handleAboutForm(swap_client, form_data, messages, err_messages) -> tuple:
             raise ValueError(result.get("blocked") or "Nothing to update.")
         launchJob(swap_client, buildUpdateJob(target), restart=True)
         messages.append(
-            "Updating to {}: BasicSwap is shutting down, will update and start again. "
+            "Updating to {}: PeerSwap is shutting down, will update and start again. "
             "This page will reconnect when it's back.".format(result["latest_version"])
         )
         return True, None

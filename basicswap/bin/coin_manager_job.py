@@ -5,11 +5,11 @@
 # Distributed under the MIT software license, see the accompanying
 # file LICENSE or http://www.opensource.org/licenses/mit-license.php.
 
-"""Runs a coin manager job while BasicSwap is stopped.
+"""Runs a coin manager job while PeerSwap is stopped.
 
-Started by the web UI (basicswap/coin_manager.py).  Waits for the BasicSwap
+Started by the web UI (basicswap/coin_manager.py).  Waits for the PeerSwap
 process to exit, applies a software update or runs basicswap-prepare if the job
-needs it, applies storage settings, then starts BasicSwap again with its original
+needs it, applies storage settings, then starts PeerSwap again with its original
 arguments.
 
 Private keys that prepare prints are redacted from the log.
@@ -174,14 +174,14 @@ def main():
         except PermissionError:
             pass
         if time.time() - start > WAIT_FOR_EXIT_SECONDS:
-            say("BasicSwap did not stop in time, giving up.")
-            setStatus("failed", error="BasicSwap did not stop in time.")
+            say("PeerSwap did not stop in time, giving up.")
+            setStatus("failed", error="PeerSwap did not stop in time.")
             return 1
         time.sleep(1)
-    say("BasicSwap has stopped.")
+    say("PeerSwap has stopped.")
     time.sleep(2)
 
-    # Answer on BasicSwap's address while it's down: a progress page instead of
+    # Answer on PeerSwap's address while it's down: a progress page instead of
     # "Unable to connect", and forms posted meanwhile are refused, not lost.
     holding = None
     try:
@@ -275,7 +275,7 @@ def main():
         except Exception as e:
             say(f"Could not delete the local blockchain: {e}")
 
-    # BasicSwap's own Tor must be up before BasicSwap starts if this install
+    # PeerSwap's own Tor must be up before PeerSwap starts if this install
     # uses it (e.g. just turned on in Settings -> Tor), and is stopped when off.
     try:
         with open(os.path.join(data_dir, "basicswap.json")) as fp:
@@ -293,7 +293,7 @@ def main():
 
     if job.get("restart", True):
         setStatus("restarting", ok=ok, error=error)
-        stopHolding()  # free the UI port for BasicSwap
+        stopHolding()  # free the UI port for PeerSwap
         cmd = [job["python"], "-m", "basicswap.bin.run"] + job.get("run_args", [])
         console = open(os.path.join(data_dir, "run-console.log"), "a")
         subprocess.Popen(
@@ -306,7 +306,7 @@ def main():
             close_fds=True,
             env={k: v for k, v in os.environ.items() if k != "WALLET_ENCRYPTION_PWD"},
         )
-        say("BasicSwap restarted.")
+        say("PeerSwap restarted.")
     stopHolding()
     setStatus("done" if ok else "failed", error=error)
     return 0 if ok else 1

@@ -6,7 +6,7 @@
   {% if refresh %}
   <meta http-equiv="refresh" content="{{ refresh }}">
   {% endif %}
-  <title>(BSX) BasicSwap{% block title_suffix %}{% endblock %} - v{{ version }}</title>
+  <title>{{ app_name }}{% block title_suffix %}{% endblock %} - {{ app_version }}</title>
   <link rel="icon" sizes="32x32" type="image/png" href="/static/images/favicon/favicon-32.png">
   <link type="text/css" media="all" href="/static/css/libs/flowbite.min.css" rel="stylesheet">
   <link type="text/css" media="all" href="/static/css/libs/tailwind.min.css" rel="stylesheet">
@@ -39,8 +39,8 @@
       </div>
       <div class="text-center mb-8">
         <div class="mb-6">
-          <img src="/static/images/logos/basicswap-logo.svg" class="h-16 mx-auto imageshow dark-image">
-          <img src="/static/images/logos/basicswap-logo-dark.svg" class="h-16 mx-auto imageshow light-image">
+          <img src="/static/images/logos/peerswap-logo.svg" class="h-16 mx-auto imageshow dark-image">
+          <img src="/static/images/logos/peerswap-logo-dark.svg" class="h-16 mx-auto imageshow light-image">
         </div>
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">{% block heading %}{% endblock %}</h1>
         <p class="text-gray-600 dark:text-gray-400">{% block subtext %}{% endblock %}</p>
@@ -84,7 +84,7 @@
             </svg>
           </div>
           <div class="ml-3">
-            <p class="text-sm font-medium text-red-800 dark:text-red-400">BasicSwap server is unreachable.</p>
+            <p class="text-sm font-medium text-red-800 dark:text-red-400">{{ app_name }} server is unreachable.</p>
           </div>
         </div>
       </div>

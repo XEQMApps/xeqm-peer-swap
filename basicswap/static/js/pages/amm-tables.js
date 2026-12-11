@@ -1519,9 +1519,9 @@ const AmmTablesManager = (function() {
 
         if (!coinFromCheck || !coinToCheck || coinFromCheck.options.length < 2 || coinToCheck.options.length < 2) {
             if (window.showErrorModal) {
-                window.showErrorModal('Configuration Error', 'At least 2 different coins must be configured in BasicSwap to create AMM offers/bids. Please configure additional coins first.');
+                window.showErrorModal('Configuration Error', 'At least 2 different coins must be configured in PeerSwap to create AMM offers/bids. Please configure additional coins first.');
             } else {
-                alert('At least 2 different coins must be configured in BasicSwap to create AMM offers/bids. Please configure additional coins first.');
+                alert('At least 2 different coins must be configured in PeerSwap to create AMM offers/bids. Please configure additional coins first.');
             }
             return;
         }
@@ -3015,7 +3015,7 @@ const AmmTablesManager = (function() {
             }
 
             if (window.showErrorModal) {
-                window.showErrorModal('Network Connection Error', 'Unable to connect to the rate service.\n\nPlease check:\n• Your internet connection\n• BasicSwap server status\n• Firewall settings\n\nTry again once your connection is stable, or enter the rate manually.');
+                window.showErrorModal('Network Connection Error', 'Unable to connect to the rate service.\n\nPlease check:\n• Your internet connection\n• PeerSwap server status\n• Firewall settings\n\nTry again once your connection is stable, or enter the rate manually.');
             } else {
                 alert('Unable to connect to the rate service. Please check your network connection and try again.');
             }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Undo what init.sh set up, to practise a fresh install.
 #
-#   1. Stops every BasicSwap on this machine (and its coin daemons), whatever its
+#   1. Stops every PeerSwap on this machine (and its coin daemons), whatever its
 #      data directory, since a second instance would hold the ports init.sh needs.
 #      Only the data directory below is moved or deleted; other ones are left alone.
 #   2. Moves the data directory aside to <datadir>.backup-<date>, keeping wallets.
@@ -66,7 +66,7 @@ case "$DATADIR" in
   /|/home|/root|/usr|/etc|/var|/tmp|"$HOME"|"$REPO_DIR") die "Refusing to touch data directory $DATADIR" ;;
 esac
 if [ "$DATA_MODE" != keep ] && [ -e "$DATADIR" ] && [ ! -f "$DATADIR/basicswap.json" ] && [ ! -d "$DATADIR/particl" ]; then
-  die "$DATADIR doesn't look like a BasicSwap data directory; not touching it."
+  die "$DATADIR doesn't look like a PeerSwap data directory; not touching it."
 fi
 if [ "$DO_VENV" -eq 1 ] && [ -e "$VENV" ] && [ ! -f "$VENV/pyvenv.cfg" ]; then
   die "$VENV doesn't look like a Python virtualenv; not touching it."
@@ -80,7 +80,7 @@ ask() {  # question -> 0 if yes
   [[ "$reply" =~ ^[Yy]([Ee][Ss])?$ ]]
 }
 
-# ---------------------------------------------------------------- find BasicSwap processes
+# ---------------------------------------------------------------- find PeerSwap processes
 # Every instance is found, not only the one for $DATADIR: two instances share the
 # same ports (Particl RPC, UI on 12700), so a leftover one breaks the next init.sh.
 self=$$
@@ -101,7 +101,7 @@ scan_processes() {
   run_pids=(); setup_pids=(); daemon_pids=(); instance_dirs=()
   local procs pid args exe d
   procs="$(ps -eo pid=,args=)"
-  # Pass 1: BasicSwap's own processes, and the data directories in use.
+  # Pass 1: PeerSwap's own processes, and the data directories in use.
   while read -r pid args; do
     [ -n "$pid" ] && [ "$pid" != "$self" ] || continue
     case "$args" in *clean.sh*) continue ;; esac  # this script and its subshells
@@ -116,7 +116,7 @@ scan_processes() {
       *gpg-agent*--homedir*)
         d="${args#*--homedir }"; add_dir "${d%% *}"; add_dir "$(dirname "${d%% *}")" ;;
       *)
-        # Coin daemons run from <datadir>/bin/<coin>/, even after BasicSwap is gone.
+        # Coin daemons run from <datadir>/bin/<coin>/, even after PeerSwap is gone.
         case "$exe" in */bin/*/*) add_dir "${exe%/bin/*}" ;; esac ;;
     esac
   done <<< "$procs"
@@ -147,13 +147,13 @@ if [ "$DO_PACKAGES" -eq 1 ] && [ -f "$PKG_MANIFEST" ]; then
 fi
 
 echo
-say "This will reset BasicSwap so you can install it fresh:"
+say "This will reset PeerSwap so you can install it fresh:"
 nprocs=$(( ${#run_pids[@]} + ${#setup_pids[@]} + ${#daemon_pids[@]} ))
 if [ "$nprocs" -gt 0 ]; then
-  echo "  - Stop every running BasicSwap and its coin daemons ($nprocs processes), data directories:"
+  echo "  - Stop every running PeerSwap and its coin daemons ($nprocs processes), data directories:"
   for d in ${instance_dirs[@]+"${instance_dirs[@]}"}; do echo "      $d"; done
 else
-  echo "  - Stop BasicSwap: nothing is running"
+  echo "  - Stop PeerSwap: nothing is running"
 fi
 case "$DATA_MODE" in
   backup) [ -e "$DATADIR" ] && echo "  - Move $DATADIR to $backup_dir (wallets kept)" || echo "  - Data directory $DATADIR: not present" ;;
@@ -199,15 +199,15 @@ stop_pids() {  # signal seconds pids...
 }
 
 scan_processes  # again: things may have changed while the prompt was open
-# Setup and the coin manager job first: the job restarts BasicSwap when it finishes.
+# Setup and the coin manager job first: the job restarts PeerSwap when it finishes.
 if [ ${#setup_pids[@]} -gt 0 ]; then
   say "Stopping setup/helper processes (pid ${setup_pids[*]})…"
   stop_pids TERM 30 "${setup_pids[@]}" || stop_pids KILL 10 "${setup_pids[@]}" || true
 fi
-# SIGINT is BasicSwap's clean shutdown (Ctrl+C); it stops the daemons it started.
+# SIGINT is PeerSwap's clean shutdown (Ctrl+C); it stops the daemons it started.
 if [ ${#run_pids[@]} -gt 0 ]; then
-  say "Stopping BasicSwap (pid ${run_pids[*]})…"
-  stop_pids INT 120 "${run_pids[@]}" || { warn "BasicSwap didn't stop in time, forcing."; stop_pids KILL 10 "${run_pids[@]}" || true; }
+  say "Stopping PeerSwap (pid ${run_pids[*]})…"
+  stop_pids INT 120 "${run_pids[@]}" || { warn "PeerSwap didn't stop in time, forcing."; stop_pids KILL 10 "${run_pids[@]}" || true; }
 fi
 # Coin daemons and gpg-agents still left over, from any instance.
 scan_processes
@@ -263,4 +263,4 @@ if [ "$DO_PACKAGES" -eq 1 ] && [ ${#pkgs[@]} -gt 0 ]; then
 fi
 
 echo
-say "Done. Run ./install/init.sh to install BasicSwap from scratch."
+say "Done. Run ./install/init.sh to install PeerSwap from scratch."

@@ -40,7 +40,7 @@ from .util import get_data_entry, get_data_entry_or, have_data_entry
 def _checkNoSwaps(swap_client) -> None:
     if len(swap_client.swaps_in_progress) > 0:
         raise ValueError(
-            "Swaps are in progress. Wait for them to finish before restarting BasicSwap."
+            "Swaps are in progress. Wait for them to finish before restarting PeerSwap."
         )
 
 
@@ -64,9 +64,9 @@ def isCoinManagerForm(form_data) -> bool:
 
 def handleTorForm(swap_client, form_data, messages, err_messages) -> bool:
     """Settings -> Tor on/off.  Runs basicswap-prepare --enabletor/--disabletor
-    as a Coin Manager job (BasicSwap must be stopped to rewrite coin configs);
-    the job starts BasicSwap's own Tor before restarting.  Returns True when
-    BasicSwap must stop."""
+    as a Coin Manager job (PeerSwap must be stopped to rewrite coin configs);
+    the job starts PeerSwap's own Tor before restarting.  Returns True when
+    PeerSwap must stop."""
     try:
         want = toBool(get_data_entry_or(form_data, "usetorproxy", "false"))
         have = bool(swap_client.settings.get("use_tor", False))
@@ -88,7 +88,7 @@ def handleTorForm(swap_client, form_data, messages, err_messages) -> bool:
             restart=True,
         )
         messages.append(
-            "Turning Tor {}. BasicSwap will restart; this page reloads when it's back.".format(
+            "Turning Tor {}. PeerSwap will restart; this page reloads when it's back.".format(
                 "on" if want else "off"
             )
         )
@@ -101,7 +101,7 @@ def handleTorForm(swap_client, form_data, messages, err_messages) -> bool:
 def handleCoinManagerForm(swap_client, form_data, messages, err_messages) -> bool:
     """Process a Coin Manager action posted from the Settings page.
 
-    Returns True when BasicSwap must stop; the caller does that after rendering
+    Returns True when PeerSwap must stop; the caller does that after rendering
     is prepared, so the helper started by launchJob can take over."""
     shutting_down = False
     docker_mode = _dockerMode()
@@ -139,7 +139,7 @@ def handleCoinManagerForm(swap_client, form_data, messages, err_messages) -> boo
                 )
             launchJob(swap_client, job, restart=True, wallet_password=wallet_password)
             messages.append(
-                f"Adding {getDisplayName(name)}: BasicSwap is shutting down, will download and set up the coin, then start again. "
+                f"Adding {getDisplayName(name)}: PeerSwap is shutting down, will download and set up the coin, then start again. "
                 "This page will reconnect when it's back."
             )
             shutting_down = True
@@ -165,7 +165,7 @@ def handleCoinManagerForm(swap_client, form_data, messages, err_messages) -> boo
             )
             messages.append(msg)
             launchJob(swap_client, job, restart=True)
-            messages.append("Restarting BasicSwap to apply it.")
+            messages.append("Restarting PeerSwap to apply it.")
             shutting_down = True
         elif have_data_entry(form_data, "set_prune"):
             name = get_data_entry(form_data, "set_prune")
@@ -185,7 +185,7 @@ def handleCoinManagerForm(swap_client, form_data, messages, err_messages) -> boo
                 launchJob(
                     swap_client, {"action": "restart", "coin": name}, restart=True
                 )
-                messages.append("Restarting BasicSwap.")
+                messages.append("Restarting PeerSwap.")
                 shutting_down = True
         elif have_data_entry(form_data, "disable_coin") or have_data_entry(
             form_data, "enable_coin"
@@ -206,14 +206,14 @@ def handleCoinManagerForm(swap_client, form_data, messages, err_messages) -> boo
                 launchJob(
                     swap_client, {"action": "restart", "coin": name}, restart=True
                 )
-                messages.append("Restarting BasicSwap.")
+                messages.append("Restarting PeerSwap.")
             else:
-                messages.append("BasicSwap is shutting down; start it again to apply.")
+                messages.append("PeerSwap is shutting down; start it again to apply.")
             shutting_down = True
         elif have_data_entry(form_data, "restart_now"):
             _checkNoSwaps(swap_client)
             launchJob(swap_client, {"action": "restart"}, restart=True)
-            messages.append("Restarting BasicSwap.")
+            messages.append("Restarting PeerSwap.")
             shutting_down = True
     except Exception as e:
         if swap_client.debug is True:

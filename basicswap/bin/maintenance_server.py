@@ -4,12 +4,12 @@
 # Distributed under the MIT software license, see the accompanying
 # file LICENSE or http://www.opensource.org/licenses/mit-license.php.
 
-"""Holding page served on BasicSwap's UI address while a Coin Manager job has
-BasicSwap stopped (adding a coin, switching storage, updating).
+"""Holding page served on PeerSwap's UI address while a Coin Manager job has
+PeerSwap stopped (adding a coin, switching storage, updating).
 
 Without it the browser shows "Unable to connect" for the whole job, and a form
 submitted in that window is lost.  Every page shows the job's progress and
-reloads into BasicSwap once it is back; POSTs are refused with the same page,
+reloads into PeerSwap once it is back; POSTs are refused with the same page,
 so nothing a user submits meanwhile is half-applied.
 
 It exposes only the job's state, action and coin name: no logs, no settings.
@@ -25,26 +25,26 @@ MAINTENANCE_HEADER = "X-BSX-Maintenance"
 
 STATE_TEXT = {
     "queued": "Starting…",
-    "waiting_for_shutdown": "Waiting for BasicSwap to stop…",
+    "waiting_for_shutdown": "Waiting for PeerSwap to stop…",
     "updating": "Installing the update…",
     "running_prepare": "Downloading and setting up the coin. This can take a few minutes.",
-    "restarting": "Starting BasicSwap again…",
-    "done": "Starting BasicSwap again…",
-    "failed": "The change failed. BasicSwap is starting again; see Settings → Coin Manager for the log.",
+    "restarting": "Starting PeerSwap again…",
+    "done": "Starting PeerSwap again…",
+    "failed": "The change failed. PeerSwap is starting again; see Settings → Coin Manager for the log.",
 }
 
 ACTION_TEXT = {
     "addcoin": "Adding {coin}",
     "prepare_bin": "Setting up {coin}'s node",
     "restart": "Applying {coin} settings",
-    "update": "Updating BasicSwap",
+    "update": "Updating PeerSwap",
     "tor": "Changing Tor settings",
 }
 
 PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BasicSwap is busy</title>
+<title>PeerSwap is busy</title>
 <style>
  :root {{ color-scheme: light dark; }}
  body {{ font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; display: flex;
@@ -63,7 +63,7 @@ PAGE = """<!DOCTYPE html>
 <body><div class="card" role="status" aria-live="polite">
  <h1><span class="spin" aria-hidden="true"></span><span id="title">{title}</span></h1>
  <p class="muted" id="state">{state}</p>
- <p class="muted">Elapsed: <span id="elapsed">{elapsed}</span>. This page reloads into BasicSwap when it's back.</p>
+ <p class="muted">Elapsed: <span id="elapsed">{elapsed}</span>. This page reloads into PeerSwap when it's back.</p>
  {note}
 </div>
 <script>
@@ -83,7 +83,7 @@ PAGE = """<!DOCTYPE html>
       setTimeout(poll, 2000);
     }}).catch(function () {{
       if (back) {{ window.location.replace({return_to}); return; }}
-      // Between this page closing and BasicSwap answering: keep trying.
+      // Between this page closing and PeerSwap answering: keep trying.
       setTimeout(function () {{
         fetch('/json/help', {{ cache: 'no-store' }}).then(function (r) {{
           if (r.ok && !r.headers.get('{header}')) window.location.replace({return_to});
@@ -126,7 +126,7 @@ class MaintenanceServer:
                 note = ""
                 if posted:
                     note = (
-                        '<p class="note">Nothing was changed: BasicSwap is busy with the '
+                        '<p class="note">Nothing was changed: PeerSwap is busy with the '
                         "change above. Try again once it's back.</p>"
                     )
                 path = self.path.split("?", 1)[0]
@@ -162,7 +162,7 @@ class MaintenanceServer:
                     pass
                 if self.path.startswith("/json/"):
                     body = json.dumps(
-                        dict(owner.info(), maintenance=True, error="BasicSwap is busy.")
+                        dict(owner.info(), maintenance=True, error="PeerSwap is busy.")
                     ).encode()
                     self._send(503, body, "application/json")
                 else:
