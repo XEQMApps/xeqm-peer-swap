@@ -1,12 +1,13 @@
 # BasicSwap DEX (BSX)
 
 > [!TIP]
-> **Easy install (Linux only):** three scripts in the [`install`](install) folder.
+> **Easy install (Linux only):** four scripts in the [`install`](install) folder.
 > See [Quick start](#quick-start-linux) for details.
 >
 > | Script | What it does |
 > |---|---|
 > | [`./install/init.sh`](install/init.sh) | Installs everything and opens wallet setup; later runs just start BasicSwap. |
+> | [`./install/stop.sh`](install/stop.sh) | Stops BasicSwap and all its services: coin daemons, its Tor and gpg-agent. |
 > | [`./install/restart.sh`](install/restart.sh) | Stops BasicSwap cleanly and starts it again. |
 > | [`./install/clean.sh`](install/clean.sh) | Removes the install to start over; wallets are backed up, not deleted. |
 >
@@ -45,8 +46,9 @@ both SMSG and Nostr for offers. Use `./install/init.sh --no-tor` on first setup 
 or switch it in **Settings → Tor** later. An XEQM full node can't use Tor; use an
 XEQM remote node for privacy.
 
-Use `./install/restart.sh` to stop BasicSwap cleanly and start it again, or
-`./install/restart.sh --stop` to just stop it.
+Use `./install/stop.sh` to stop BasicSwap and everything it runs (coin daemons,
+its Tor instance and gpg-agent; `--keep-tor` leaves Tor running), and
+`./install/restart.sh` to stop it cleanly and start it again.
 
 ### Windows (WSL 2)
 
