@@ -15,7 +15,8 @@ params = {
     "display_name": "XEQM",
     "ticker": "XEQM",
     "rate_ids": {
-        # Not listed on any rate source BasicSwap queries yet.
+        # Listed on CoinGecko as "XEQM Labs"; the only rate source BasicSwap queries that carries it.
+        "coingecko.com": "xeqm-labs",
     },
     "client": "xeqm",
     "core_binname": "xeqm-d",

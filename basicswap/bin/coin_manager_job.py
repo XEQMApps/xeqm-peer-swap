@@ -17,6 +17,7 @@ Private keys that prepare prints are redacted from the log.
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -104,7 +105,7 @@ def main():
 
     ok = True
     error = ""
-    if job.get("action") == "addcoin":
+    if job.get("prepare_args"):
         setStatus("running_prepare")
         env = dict(os.environ)
         env.update(job.get("env", {}))
@@ -150,6 +151,22 @@ def main():
             say(f"Storage setting applied to {conf_path}.")
         except Exception as e:
             say(f"Could not apply storage setting: {e}")
+
+    db_dir = job.get("post", {}).get("delete_chain_dir")
+    if ok and db_dir:
+        # Only ever the node's lmdb folder inside the coin's datadir: wallets live elsewhere.
+        coin = job.get("coin")
+        try:
+            with open(os.path.join(data_dir, "basicswap.json")) as fp:
+                settings = json.load(fp)
+            datadir = os.path.realpath(settings["chainclients"][coin]["datadir"])
+            target = os.path.realpath(db_dir)
+            if os.path.basename(target) != "lmdb" or os.path.dirname(target) != datadir:
+                raise ValueError(f"refusing to delete unexpected path {target}")
+            shutil.rmtree(target)
+            say(f"Deleted the local blockchain at {target}.")
+        except Exception as e:
+            say(f"Could not delete the local blockchain: {e}")
 
     if job.get("restart", True):
         setStatus("restarting", ok=ok, error=error)

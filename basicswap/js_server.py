@@ -2215,6 +2215,16 @@ def js_messageroutes(self, url_split, post_string, is_json) -> bytes:
     return bytes(json.dumps(message_routes), "UTF-8")
 
 
+def js_coinpeers(self, url_split, post_string, is_json) -> bytes:
+    from basicswap.coin_manager import getCoinConnections
+
+    swap_client = self.server.swap_client
+    swap_client.checkSystemStatus()
+    if len(url_split) < 4 or url_split[3] == "":
+        raise ValueError("Coin name required.")
+    return bytes(json.dumps(getCoinConnections(swap_client, url_split[3])), "UTF-8")
+
+
 def js_modeswitchinfo(self, url_split, post_string, is_json) -> bytes:
     swap_client = self.server.swap_client
     swap_client.checkSystemStatus()
@@ -2496,6 +2506,7 @@ endpoints = {
     "messageroutes": js_messageroutes,
     "electrumdiscover": js_electrum_discover,
     "modeswitchinfo": js_modeswitchinfo,
+    "coinpeers": js_coinpeers,
     "getsubfeebidtx": js_getsubfeebidtx,
 }
 

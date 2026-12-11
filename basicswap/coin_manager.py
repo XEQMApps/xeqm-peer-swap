@@ -451,3 +451,348 @@ def launchJob(
         start_new_session=True,
         close_fds=True,
     )
+
+
+# ---------- Connection / peer info for the coin manager's "Peers" panel ----------
+
+PEER_LIST_LIMIT = 50
+
+
+def _configuredSeeds(name: str, coin_settings: dict) -> list:
+    """Seed / added nodes written in the coin's .conf, if any."""
+    conf_path = coreConfPath(name, coin_settings)
+    if not conf_path or not os.path.isfile(conf_path):
+        return []
+    keys = (
+        "addnode",
+        "seednode",
+        "connect",
+        "add-peer",
+        "add-priority-node",
+        "add-exclusive-node",
+        "seed-node",
+    )
+    seeds = []
+    with open(conf_path) as fp:
+        for line in fp:
+            line = line.strip()
+            if line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            if k.strip() in keys:
+                seeds.append({"type": k.strip(), "address": v.strip()})
+    return seeds
+
+
+def _xeqmAdminRequest(datadir: str, command: str, timeout_ms: int = 4000) -> dict:
+    """Query xeqm-d over its local OxenMQ admin socket (<datadir>/lokid.sock).
+
+    The public RPC port BasicSwap uses refuses admin calls like
+    get_connections; the unix socket is only reachable by this user."""
+    import zmq
+
+    sock_path = os.path.join(datadir, "lokid.sock")
+    if not os.path.exists(sock_path):
+        raise ValueError("XEQM admin socket not found.")
+    ctx = zmq.Context.instance()
+    s = ctx.socket(zmq.DEALER)
+    s.setsockopt(zmq.LINGER, 0)
+    s.setsockopt(zmq.RCVTIMEO, timeout_ms)
+    try:
+        s.connect("ipc://" + sock_path)
+        s.send_multipart([command.encode(), b"cm", b"{}"])
+        parts = s.recv_multipart()
+    finally:
+        s.close()
+    if len(parts) < 4 or parts[0] != b"REPLY" or parts[2] != b"200":
+        raise ValueError("Unexpected reply from the XEQM node.")
+    return json.loads(parts[3])
+
+
+def _btcPeers(ci) -> list:
+    peers = []
+    for p in ci.rpc("getpeerinfo"):
+        peers.append(
+            {
+                "address": p.get("addr", ""),
+                "direction": "inbound" if p.get("inbound") else "outbound",
+                "type": p.get("connection_type", ""),
+                "version": p.get("subver", ""),
+                "height": p.get("synced_blocks", p.get("startingheight")),
+                "ping_ms": (
+                    round(p["pingtime"] * 1000)
+                    if p.get("pingtime") is not None
+                    else None
+                ),
+                "connected_s": max(
+                    0, int(time.time()) - int(p.get("conntime", time.time()))
+                ),
+            }
+        )
+    return peers
+
+
+def _xmrFamilyPeers(conns: list) -> list:
+    peers = []
+    for c in conns:
+        peers.append(
+            {
+                "address": "{}:{}".format(
+                    c.get("ip", c.get("address", "")), c.get("port", "")
+                ),
+                "direction": "inbound" if c.get("incoming") else "outbound",
+                "type": c.get("state", ""),
+                "version": "",
+                "height": c.get("height"),
+                "ping_ms": None,
+                "connected_s": (
+                    int(c.get("live_ms", 0) / 1000)
+                    if c.get("live_ms") is not None
+                    else c.get("live_time")
+                ),
+            }
+        )
+    return peers
+
+
+def getCoinConnections(swap_client, name: str) -> dict:
+    """What an installed coin is connected to, for display in the UI."""
+    chainclients = swap_client.settings.get("chainclients", {})
+    if name not in chainclients:
+        raise ValueError("Coin not installed.")
+    coin_settings = chainclients[name]
+    info = describeInstalledCoin(name, coin_settings)
+    out = {
+        "coin": name,
+        "display_name": getDisplayName(name),
+        "mode": info["mode"],
+        "mode_label": info["mode_label"],
+        "kind": "",
+        "server": None,
+        "peers": [],
+        "peer_count": None,
+        "seeds": [],
+        "note": "",
+    }
+    if not info["enabled"]:
+        out["note"] = "This coin is disabled, so it isn't connected to anything."
+        return out
+
+    coin_id = getCoinIdByName(name)
+    ci = swap_client.ci(coin_id)
+
+    if info["mode"] == "electrum":
+        out["kind"] = "electrum"
+        server = ci.getElectrumServer() if hasattr(ci, "getElectrumServer") else None
+        out["server"] = server
+        out["note"] = (
+            "Light wallet: connected to one Electrum server instead of peer nodes."
+            if server
+            else "Light wallet: not connected to an Electrum server right now."
+        )
+        return out
+
+    if info["mode"] == "web3":
+        out["kind"] = "rpc_endpoint"
+        out["server"] = getattr(ci, "_rpc_url", None) or coin_settings.get("rpc_url")
+        out["note"] = "Uses a public JSON-RPC endpoint, not peer nodes."
+        return out
+
+    if info["mode"] == "remote":
+        out["kind"] = "remote_node"
+        out["server"] = "{}:{}".format(
+            coin_settings.get("rpchost", ""), coin_settings.get("rpcport", "")
+        )
+        out["note"] = (
+            "Remote node: your wallet talks only to this node; it handles the peer connections."
+        )
+        return out
+
+    out["kind"] = "peers"
+    out["seeds"] = _configuredSeeds(name, coin_settings)
+    if name == "xeqm":
+        data = _xeqmAdminRequest(coin_settings["datadir"], "admin.get_connections")
+        out["peers"] = _xmrFamilyPeers(data.get("connections", []))
+    elif name in PRUNABLE_XMR_FAMILY:
+        try:
+            out["peers"] = _xmrFamilyPeers(
+                ci.rpc("get_connections").get("connections", [])
+            )
+        except Exception:
+            nfo = ci.rpc("get_info")
+            out["peer_count"] = (nfo.get("outgoing_connections_count") or 0) + (
+                nfo.get("incoming_connections_count") or 0
+            )
+            out["note"] = (
+                "The node's restricted RPC hides individual peers; showing the count only."
+            )
+    else:
+        out["peers"] = _btcPeers(ci)
+    if out["peer_count"] is None:
+        out["peer_count"] = len(out["peers"])
+    out["peers"] = sorted(out["peers"], key=lambda p: p["direction"] != "outbound")[
+        :PEER_LIST_LIMIT
+    ]
+    if out["peer_count"] == 0 and not out["note"]:
+        out["note"] = (
+            "No peers connected. The node finds peers through DNS seeds and its saved peer list; "
+            "adding seed nodes to its config can help."
+        )
+    return out
+
+
+# ---------- Switching storage mode on an installed Monero-family coin ----------
+
+XMR_FAMILY_SWITCHABLE = ("monero", "wownero", "xeqm")
+
+
+def switchableModes(name: str) -> list:
+    """Storage modes an installed coin can be switched between from the UI."""
+    if name in PRUNABLE_XMR_FAMILY:
+        return ["remote", "pruned", "full"]
+    if name == "xeqm":
+        return ["remote", "full"]
+    return []
+
+
+def _localRpcPort(name: str, conf_path: str):
+    if name == "xeqm":
+        v = readConfValue(conf_path, "rpc-public")
+        return int(v.rsplit(":", 1)[1]) if v and ":" in v else None
+    v = readConfValue(conf_path, "rpc-bind-port")
+    return int(v) if v else None
+
+
+def _coreBinPath(name: str, coin_settings: dict) -> str:
+    coin_id = getCoinIdByName(name)
+    binname = coin_settings.get(
+        "core_binname", chainparams[coin_id].get("core_binname", name + "d")
+    ) + (".exe" if os.name == "nt" else "")
+    return os.path.join(coin_settings.get("bindir", ""), binname)
+
+
+def chainDbPath(name: str, coin_settings: dict):
+    """The blockchain database folder of a Monero-family node (not the wallets)."""
+    datadir = coin_settings.get("datadir")
+    if name not in XMR_FAMILY_SWITCHABLE or not datadir:
+        return None
+    return os.path.join(datadir, "lmdb")
+
+
+def hasPrunedChain(name: str, coin_settings: dict) -> bool:
+    """True if a pruned blockchain database is already on disk."""
+    if name not in PRUNABLE_XMR_FAMILY:
+        return False
+    conf_path = coreConfPath(name, coin_settings)
+    datadir = coin_settings.get("datadir", "")
+    db_exists = os.path.isfile(os.path.join(datadir, "lmdb", "data.mdb"))
+    return db_exists and readConfValue(conf_path, "prune-blockchain") not in (None, "0")
+
+
+def saveSettings(swap_client) -> None:
+    import shutil
+
+    settings_path = os.path.join(swap_client.data_dir, "basicswap.json")
+    shutil.copyfile(settings_path, settings_path + ".last")
+    tmp_path = settings_path + ".tmp"
+    with open(tmp_path, "w") as fp:
+        json.dump(swap_client.settings, fp, indent=4)
+    os.replace(tmp_path, settings_path)
+
+
+def switchCoinMode(
+    swap_client,
+    name,
+    new_mode,
+    remote_host=None,
+    remote_port=None,
+    trust_remote=False,
+    delete_chain=False,
+):
+    """Switch an installed Monero-family coin between remote node, pruned local
+    node and full local node.
+
+    Updates basicswap.json and the daemon .conf.  Returns (message, job): job is
+    the helper job that must run while BasicSwap restarts."""
+    if name not in XMR_FAMILY_SWITCHABLE:
+        raise ValueError(f"{getDisplayName(name)} can't be switched here.")
+    if new_mode not in switchableModes(name):
+        raise ValueError("That storage mode isn't available for this coin.")
+    cs = swap_client.settings["chainclients"][name]
+    cur = describeInstalledCoin(name, cs)
+    if not cur["enabled"]:
+        raise ValueError("Enable the coin before changing its storage mode.")
+    if new_mode == cur["mode"]:
+        raise ValueError(f"{getDisplayName(name)} is already using that mode.")
+    if new_mode == "full" and (cur["mode"] == "pruned" or hasPrunedChain(name, cs)):
+        raise ValueError(
+            "A pruned blockchain can't become a full one in place; it would need a full re-download."
+        )
+
+    display = getDisplayName(name)
+    conf_path = coreConfPath(name, cs)
+    job = {"action": "restart", "coin": name}
+
+    if new_mode in ("pruned", "full"):
+        if not conf_path or not os.path.isfile(conf_path):
+            raise ValueError(
+                f"{display}'s node config is missing ({conf_path}); the local node can't be started."
+            )
+        local_port = _localRpcPort(name, conf_path)
+        if not local_port:
+            raise ValueError(f"Couldn't read the local RPC port from {conf_path}.")
+        if not os.path.isfile(_coreBinPath(name, cs)):
+            # Download just the node program; settings are left alone.
+            job = {
+                "action": "prepare_bin",
+                "coin": name,
+                "prepare_args": ["--preparebinonly", f"--withcoin={name}"],
+            }
+        if cur["mode"] == "remote":
+            # Remembered so switching back to remote restores the same node.
+            cs["cm_remote_rpchost"] = cs.get("rpchost")
+            cs["cm_remote_rpcport"] = cs.get("rpcport")
+            cs["cm_remote_trusted"] = cs.get("trusted_daemon", False)
+            cs["cm_remote_autoselect"] = cs.get("automatically_select_daemon", False)
+        cs["manage_daemon"] = True
+        cs["rpchost"] = "127.0.0.1"
+        cs["rpcport"] = local_port
+        cs["trusted_daemon"] = True
+        cs["automatically_select_daemon"] = False
+        if name in PRUNABLE_XMR_FAMILY:
+            writeConfValue(
+                conf_path, "prune-blockchain", 1 if new_mode == "pruned" else None
+            )
+        msg = (
+            f"{display} will run its own {'pruned' if new_mode == 'pruned' else 'full'} node. "
+            "It has to download the blockchain first; until it catches up the node uses a "
+            "bootstrap node, so the wallet keeps working but swaps should wait for the sync."
+        )
+    else:  # remote
+        host = (remote_host or "").strip() or cs.get("cm_remote_rpchost") or ""
+        port = remote_port or cs.get("cm_remote_rpcport")
+        if not re.match(r"^[A-Za-z0-9.\-\[\]:]+$", host):
+            raise ValueError("Enter a remote node host, such as node.example.com.")
+        try:
+            port = int(port)
+            assert 0 < port < 65536
+        except Exception:
+            raise ValueError("Enter a valid remote node port.")
+        cs["manage_daemon"] = False
+        cs["rpchost"] = host
+        cs["rpcport"] = port
+        cs["trusted_daemon"] = bool(trust_remote)
+        cs["automatically_select_daemon"] = bool(
+            cs.get("cm_remote_autoselect", False)
+        ) and bool(cs.get("remote_daemon_urls"))
+        msg = f"{display} will use the remote node {host}:{port}. "
+        db_path = chainDbPath(name, cs)
+        if delete_chain and db_path and os.path.isdir(db_path):
+            freed = formatBytes(dirSize(db_path, time_limit=10))
+            job["post"] = {"delete_chain_dir": db_path}
+            msg += f"The local blockchain ({freed}) will be deleted after BasicSwap stops; wallets are kept."
+        else:
+            msg += "The local blockchain data stays on disk, so you can switch back without re-downloading."
+
+    saveSettings(swap_client)
+    return msg, job

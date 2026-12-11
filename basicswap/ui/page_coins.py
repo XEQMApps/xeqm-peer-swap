@@ -15,16 +15,20 @@ from basicswap.coin_manager import (
     REMOTE_NODE_DEFAULT_PORTS,
     RESTORE_HEIGHT_ARGS,
     availableAddModes,
+    chainDbPath,
     buildAddCoinJob,
     describeInstalledCoin,
     dirSize,
     formatBytes,
     getDisplayName,
     getSupportedCoins,
+    hasPrunedChain,
     jobPaths,
     launchJob,
     readJobStatus,
     setPrune,
+    switchableModes,
+    switchCoinMode,
 )
 from basicswap.util import toBool
 from .util import get_data_entry, get_data_entry_or, have_data_entry
@@ -40,6 +44,7 @@ def _checkNoSwaps(swap_client) -> None:
 COIN_MANAGER_ACTIONS = (
     "add_coin",
     "set_prune",
+    "set_mode",
     "enable_coin",
     "disable_coin",
     "restart_now",
@@ -97,6 +102,30 @@ def handleCoinManagerForm(swap_client, form_data, messages, err_messages) -> boo
                 f"Adding {getDisplayName(name)}: BasicSwap is shutting down, will download and set up the coin, then start again. "
                 "This page will reconnect when it's back."
             )
+            shutting_down = True
+        elif have_data_entry(form_data, "set_mode"):
+            name = get_data_entry(form_data, "set_mode")
+            if docker_mode:
+                raise ValueError(
+                    "Storage mode can't be changed from the UI in docker mode."
+                )
+            _checkNoSwaps(swap_client)
+            msg, job = switchCoinMode(
+                swap_client,
+                name,
+                get_data_entry_or(form_data, "newmode_" + name, ""),
+                remote_host=get_data_entry_or(form_data, "swremotehost_" + name, ""),
+                remote_port=get_data_entry_or(form_data, "swremoteport_" + name, ""),
+                trust_remote=toBool(
+                    get_data_entry_or(form_data, "swtrustremote_" + name, "false")
+                ),
+                delete_chain=toBool(
+                    get_data_entry_or(form_data, "swdeletechain_" + name, "false")
+                ),
+            )
+            messages.append(msg)
+            launchJob(swap_client, job, restart=True)
+            messages.append("Restarting BasicSwap to apply it.")
             shutting_down = True
         elif have_data_entry(form_data, "set_prune"):
             name = get_data_entry(form_data, "set_prune")
@@ -175,6 +204,40 @@ def getCoinManagerContext(swap_client, shutting_down: bool = False) -> dict:
         if entry["installed"]:
             coin_settings = chainclients[name]
             entry.update(describeInstalledCoin(name, coin_settings))
+            entry["switch_modes"] = [
+                {
+                    "value": m,
+                    "label": MODE_LABELS[m],
+                    "estimate": entry["estimates"].get(m, ""),
+                    "blocked": m == "full"
+                    and (
+                        entry["mode"] == "pruned" or hasPrunedChain(name, coin_settings)
+                    ),
+                }
+                for m in switchableModes(name)
+            ]
+            db_path = chainDbPath(name, coin_settings)
+            entry["chain_db_size"] = (
+                formatBytes(dirSize(db_path))
+                if db_path and os.path.isdir(db_path)
+                else None
+            )
+            entry["remote_host_saved"] = coin_settings.get(
+                "cm_remote_rpchost",
+                (
+                    coin_settings.get("rpchost")
+                    if coin_settings.get("manage_daemon") is False
+                    else ""
+                ),
+            )
+            entry["remote_port_saved"] = coin_settings.get(
+                "cm_remote_rpcport",
+                (
+                    coin_settings.get("rpcport")
+                    if coin_settings.get("manage_daemon") is False
+                    else ""
+                ),
+            )
             datadir = coin_settings.get("datadir")
             entry["disk_used"] = (
                 formatBytes(dirSize(datadir))

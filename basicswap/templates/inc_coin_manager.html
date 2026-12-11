@@ -16,7 +16,7 @@
   </div>
   {% endif %}
 
-  <form method="post" autocomplete="off" id="coinmanager-form">
+  <form method="post" autocomplete="off" id="coins-form" novalidate>
   <input type="hidden" name="formid" value="{{ form_id }}">
 
   <div class="bsx-panel p-5 mb-4">
@@ -51,7 +51,7 @@
   <h2 class="text-lg font-semibold bsx-text mb-3">Installed coins</h2>
   <div class="bsx-coinlist mb-8">
    <div class="bsx-coinrow bsx-coinrow-head text-xs bsx-muted">
-    <div>Coin</div><div>Blockchain storage</div><div>Disk used</div><div>Adjust storage</div><div class="text-right">Action</div>
+    <div>Coin</div><div>Blockchain storage</div><div>Disk used</div><div class="text-right">Action</div>
    </div>
    {% for c in cm.coins if c.installed %}
    <div class="bsx-coinrow bsx-panel">
@@ -73,41 +73,36 @@
 
     <div class="text-sm bsx-text tabular-nums">{{ c.disk_used }}</div>
 
-    <div class="text-sm">
-     {% if c.prune_kind == 'mb' %}
-     <div class="flex items-center gap-2">
-      <input type="number" min="0" step="250" name="prunemb_{{ c.name }}" value="{{ c.prune_mb }}" class="bsx-input w-28" aria-label="{{ c.display_name }} prune target in MB">
-      <span class="bsx-muted">MB</span>
-      <button type="submit" name="set_prune" value="{{ c.name }}" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Apply</button>
-     </div>
-     <div class="text-xs bsx-muted mt-1">Block data kept on disk. Minimum {{ cm.min_prune_mb }}{% if c.mode == 'full' %}; 0 keeps the whole chain{% endif %}.</div>
-     {% elif c.prune_kind == 'flag' %}
-     <div class="flex items-center gap-2">
-      <select name="pruneon_{{ c.name }}" class="bsx-input" aria-label="{{ c.display_name }} pruning">
-       <option value="true" {% if c.prune_on %}selected{% endif %}>Pruned (about 1/3 size)</option>
-       {% if not c.prune_on %}<option value="false" selected>Full blockchain</option>{% endif %}
-      </select>
-      <button type="submit" name="set_prune" value="{{ c.name }}" class="bsx-btn bsx-btn-ghost bsx-btn-sm">Apply</button>
-     </div>
-     {% elif c.mode in ('electrum', 'remote') %}
-     <span class="bsx-muted">No blockchain stored.</span>
-     <a class="bsx-link" href="#coins" data-goto-tab="coins">Change mode or server in the Coins tab</a>
-     {% elif c.mode == 'web3' %}
-     <span class="bsx-muted">Uses a public RPC, nothing to store.</span>
+    <div class="bsx-actions">
+     <button type="button" class="bsx-btn bsx-btn-ghost bsx-btn-sm" data-edit-toggle="{{ c.name }}" aria-expanded="false" aria-controls="edit-{{ c.name }}" title="Edit {{ c.display_name }} settings and storage method">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      Edit
+     </button>
+     {% if c.enabled %}
+     <button type="button" class="bsx-btn bsx-btn-ghost bsx-btn-sm" data-peers-toggle="{{ c.name }}" aria-expanded="false" aria-controls="peers-{{ c.name }}" title="Show what {{ c.display_name }} is connected to">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5l-5.5 5.5M12 11.5l5.5 5.5"/></svg>
+      Peers
+     </button>
      {% else %}
-     <span class="bsx-muted">This coin's node doesn't support pruning.</span>
+     <span aria-hidden="true"></span>
      {% endif %}
-    </div>
-
-    <div class="flex justify-end">
      {% if c.required %}
-     <span class="text-xs bsx-muted">Always on</span>
+     <span class="bsx-btn bsx-btn-sm bsx-btn-static" title="Particl can't be disabled: every wallet is derived from its seed">Always on</span>
      {% elif c.enabled %}
      <button type="submit" name="disable_coin" value="{{ c.name }}" class="bsx-btn bsx-btn-ghost bsx-btn-sm" data-confirm="Disable {{ c.display_name }}? Its wallet and data stay on disk and it can be enabled again.">Disable</button>
      {% else %}
      <button type="submit" name="enable_coin" value="{{ c.name }}" class="bsx-btn bsx-btn-primary bsx-btn-sm">Enable</button>
      {% endif %}
     </div>
+    <div class="bsx-peers hidden" id="peers-{{ c.name }}" aria-live="polite"></div>
+    {% set ch = chains | selectattr('name', 'equalto', c.name) | first %}
+    {% if ch %}
+    <div class="bsx-edit hidden" id="edit-{{ c.name }}">
+     <div class="coin-details" id="details-{{ c.name }}">
+      {% with cmc = c, ch = ch %}{% include 'inc_coin_settings.html' %}{% endwith %}
+     </div>
+    </div>
+    {% endif %}
    </div>
    {% endfor %}
   </div>
@@ -131,7 +126,7 @@
 
     {% if c.default_prune_mb %}
     <label class="text-xs bsx-muted" data-show-for="pruned">Prune target (MB)
-     <input type="number" min="{{ cm.min_prune_mb }}" step="250" name="prunemb_{{ c.name }}" value="{{ c.default_prune_mb }}" class="bsx-input w-full mt-1">
+     <input type="number" min="{{ cm.min_prune_mb }}" step="50" name="prunemb_{{ c.name }}" value="{{ c.default_prune_mb }}" class="bsx-input w-full mt-1">
     </label>
     {% endif %}
 
@@ -185,14 +180,135 @@
     sync();
   });
 
-  document.querySelectorAll('[data-goto-tab]').forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      var tab = document.getElementById(a.getAttribute('data-goto-tab') + '-tab');
-      if (tab) { e.preventDefault(); tab.click(); window.scrollTo(0, 0); }
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch];
+    });
+  }
+  function fmtAge(s) {
+    if (s == null) return '';
+    if (s < 90) return s + 's';
+    if (s < 5400) return Math.round(s / 60) + 'm';
+    if (s < 172800) return Math.round(s / 3600) + 'h';
+    return Math.round(s / 86400) + 'd';
+  }
+  function renderPeers(panel, d) {
+    var html = '';
+    if (d.server) {
+      var label = {electrum: 'Electrum server', rpc_endpoint: 'RPC endpoint', remote_node: 'Remote node'}[d.kind] || 'Server';
+      html += '<div class="bsx-peers-server"><span class="bsx-muted">' + label + '</span> <code>' + esc(d.server) + '</code></div>';
+    }
+    if (d.kind === 'peers') {
+      var outbound = d.peers.filter(function (p) { return p.direction === 'outbound'; }).length;
+      html += '<div class="bsx-peers-head"><span class="bsx-chip ' + (d.peer_count > 0 ? 'bsx-chip-good' : 'bsx-chip-warn') + '">' +
+        d.peer_count + ' peer' + (d.peer_count === 1 ? '' : 's') + '</span>';
+      if (d.peers.length) html += '<span class="bsx-muted text-xs">' + outbound + ' outbound · ' + (d.peers.length - outbound) + ' inbound</span>';
+      html += '</div>';
+      if (d.peers.length) {
+        var hasVer = d.peers.some(function (p) { return p.version; });
+        var hasPing = d.peers.some(function (p) { return p.ping_ms != null; });
+        html += '<table class="bsx-peers-table"><thead><tr><th>Address</th><th>Direction</th><th>Height</th>' +
+          (hasVer ? '<th>Version</th>' : '') + (hasPing ? '<th>Ping</th>' : '') + '<th>Connected</th></tr></thead><tbody>';
+        d.peers.forEach(function (p) {
+          html += '<tr><td><code>' + esc(p.address) + '</code></td><td>' + esc(p.direction) + (p.type ? ' <span class="bsx-muted">(' + esc(p.type) + ')</span>' : '') +
+            '</td><td>' + esc(p.height) + '</td>' + (hasVer ? '<td>' + esc(p.version) + '</td>' : '') +
+            (hasPing ? '<td>' + (p.ping_ms != null ? esc(p.ping_ms) + ' ms' : '') + '</td>' : '') +
+            '<td>' + esc(fmtAge(p.connected_s)) + '</td></tr>';
+        });
+        html += '</tbody></table>';
+      }
+      if (d.seeds && d.seeds.length) {
+        html += '<div class="text-xs mt-2"><span class="bsx-muted">Seed / added nodes in config:</span> ' +
+          d.seeds.map(function (s) { return '<code>' + esc(s.address) + '</code>'; }).join(', ') + '</div>';
+      }
+    }
+    if (d.note) html += '<p class="text-xs bsx-muted mt-2">' + esc(d.note) + '</p>';
+    panel.innerHTML = html;
+  }
+  function loadPeers(name, panel) {
+    panel.innerHTML = '<span class="bsx-muted text-sm">Loading connections…</span>';
+    fetch('/json/coinpeers/' + encodeURIComponent(name), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}', cache: 'no-store'})
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.error || d.Error) throw new Error(d.error || d.Error);
+        renderPeers(panel, d);
+        var refresh = document.createElement('button');
+        refresh.type = 'button';
+        refresh.className = 'bsx-btn bsx-btn-ghost bsx-btn-sm mt-2';
+        refresh.textContent = 'Refresh';
+        refresh.addEventListener('click', function () { loadPeers(name, panel); });
+        panel.appendChild(refresh);
+      })
+      .catch(function (e) {
+        panel.innerHTML = '<span class="bsx-chip bsx-chip-warn">Could not load connections</span> <span class="text-xs bsx-muted">' + esc(e.message) + '</span>';
+      });
+  }
+  document.querySelectorAll('[data-peers-toggle]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var name = btn.getAttribute('data-peers-toggle');
+      var panel = document.getElementById('peers-' + name);
+      var open = panel.classList.toggle('hidden') === false;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) loadPeers(name, panel);
     });
   });
 
-  document.getElementById('coinmanager-form').addEventListener('submit', function (e) {
+  var switchHints = {
+    remote: 'Uses someone else\'s node; nothing is downloaded. The node can see which transactions your wallet looks up.',
+    pruned: 'Runs your own node with about a third of the blockchain. It downloads the chain first, which can take a day or more.',
+    full: 'Runs your own node with the whole blockchain. Most private, most disk space, longest download.'
+  };
+  document.querySelectorAll('[data-switch]').forEach(function (box) {
+    var sel = box.querySelector('[data-switch-select]');
+    var apply = box.querySelector('[data-switch-apply]');
+    var remote = box.querySelector('[data-switch-remote]');
+    var hint = box.querySelector('[data-switch-hint]');
+    function sync() {
+      var changed = sel.value !== sel.getAttribute('data-current');
+      apply.disabled = !changed;
+      remote.style.display = (changed && sel.value === 'remote') ? '' : 'none';
+      var del = box.querySelector('[data-switch-delete]');
+      if (del && sel.value !== 'remote') del.checked = false;
+      apply.dataset.confirm = (del && del.checked && sel.value === 'remote')
+        ? apply.dataset.confirmBase + ' The local blockchain will be DELETED to free disk space (wallets are kept).'
+        : apply.dataset.confirmBase;
+      hint.textContent = changed ? (switchHints[sel.value] || '') : 'Current mode. Pick another to switch.';
+    }
+    apply.dataset.confirmBase = apply.dataset.confirm;
+    sel.addEventListener('change', sync);
+    var delBox = box.querySelector('[data-switch-delete]');
+    if (delBox) delBox.addEventListener('change', sync);
+    sync();
+  });
+
+  function openEditor(name, open) {
+    var panel = document.getElementById('edit-' + name);
+    var btn = document.querySelector('[data-edit-toggle="' + name + '"]');
+    if (!panel || !btn) return;
+    panel.classList.toggle('hidden', !open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('bsx-btn-active', open);
+  }
+  document.querySelectorAll('[data-edit-toggle]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var name = btn.getAttribute('data-edit-toggle');
+      openEditor(name, btn.getAttribute('aria-expanded') !== 'true');
+    });
+  });
+  {% if active_tab == 'coins' %}
+  // Just saved a coin's settings: reopen that coin's editor.
+  (function () {
+    var last = sessionStorage.getItem('bsx-last-edit');
+    if (last) { openEditor(last, true); var el = document.getElementById('edit-' + last); if (el) el.scrollIntoView({block: 'nearest'}); }
+  })();
+  {% endif %}
+  document.getElementById('coins-form').addEventListener('submit', function (e) {
+    var btn = e.submitter;
+    if (btn && btn.name && btn.name.indexOf('apply_') === 0) sessionStorage.setItem('bsx-last-edit', btn.name.slice(6));
+  });
+
+  document.getElementById('coins-form').addEventListener('submit', function (e) {
     var btn = e.submitter;
     if (btn && btn.dataset.confirm && !window.confirm(btn.dataset.confirm)) {
       e.preventDefault();

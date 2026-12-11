@@ -663,3 +663,61 @@ html.dark .bsx-seg button[aria-pressed="true"] {
   font-size: 0.6rem;
   color: var(--bsx-muted);
 }
+
+/* Coin manager: Peers panel under a coin row */
+.bsx-coinrow { grid-template-columns: minmax(200px, 1.2fr) minmax(200px, 1.4fr) 100px minmax(240px, 1.5fr) 190px; }
+.bsx-peers {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--bsx-border);
+  padding-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--bsx-text);
+  overflow-x: auto;
+}
+.bsx-peers-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+.bsx-peers-server { margin-bottom: 0.4rem; }
+.bsx-peers code { font-size: 0.78rem; }
+.bsx-peers-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bsx-peers-table th {
+  text-align: left; font-weight: 500; font-size: 0.72rem; color: var(--bsx-muted);
+  padding: 0.3rem 0.6rem 0.3rem 0; border-bottom: 1px solid var(--bsx-border);
+}
+.bsx-peers-table td { padding: 0.3rem 0.6rem 0.3rem 0; border-bottom: 1px solid var(--bsx-border); white-space: nowrap; }
+.bsx-peers-table tr:last-child td { border-bottom: 0; }
+@media (max-width: 1000px) {
+  .bsx-coinrow { grid-template-columns: 1fr 1fr; }
+}
+
+/* Coin manager: storage summary + actions, settings editor under the row */
+.bsx-coinrow { grid-template-columns: minmax(200px, 1.2fr) minmax(240px, 2fr) 110px 270px; }
+.bsx-edit {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--bsx-border);
+  padding-top: 1rem;
+}
+.bsx-edit > .coin-details { color: var(--bsx-text); }
+.bsx-btn-active { background: var(--bsx-accent-soft); border-color: var(--bsx-accent); color: var(--bsx-accent); }
+@media (max-width: 1000px) {
+  .bsx-coinrow { grid-template-columns: 1fr 1fr; }
+}
+
+/* Coin manager row actions: three fixed slots so Edit / Peers / Disable line up down the list */
+.bsx-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 5.75rem);
+  gap: 0.5rem;
+  justify-content: end;
+  align-items: center;
+}
+.bsx-actions > .bsx-btn { justify-content: center; width: 100%; }
+.bsx-btn-static {
+  color: var(--bsx-muted);
+  border: 1px dashed var(--bsx-border);
+  font-weight: 500;
+  cursor: default;
+}
+.bsx-coinrow { grid-template-columns: minmax(200px, 1.2fr) minmax(240px, 2fr) 110px calc(3 * 5.75rem + 1rem); }
+@media (max-width: 1000px) {
+  .bsx-coinrow { grid-template-columns: 1fr 1fr; }
+  .bsx-actions { justify-content: start; }
+}

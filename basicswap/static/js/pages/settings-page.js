@@ -25,7 +25,7 @@
     setupTabs: function() {
       const tabButtons = document.querySelectorAll('.tab-button');
       const tabContents = document.querySelectorAll('.tab-content');
-      const validTabs = ['coins', 'coinmanager', 'networks', 'general', 'security', 'notifications', 'tor'];
+      const validTabs = ['coinmanager', 'networks', 'general', 'security', 'notifications', 'tor'];
 
       const switchTab = (targetTab) => {
         tabButtons.forEach(btn => {
@@ -56,11 +56,12 @@
       });
 
       const tabsNav = document.getElementById('settings-tabs');
-      const initialTab = tabsNav ? tabsNav.dataset.initialTab : 'coins';
-      const hashTab = (window.location.hash || '').replace('#', '');
+      const initialTab = tabsNav ? tabsNav.dataset.initialTab : 'coinmanager';
+      let hashTab = (window.location.hash || '').replace('#', '');
+      if (hashTab === 'coins') hashTab = 'coinmanager'; // the Coins tab moved into Coin Manager
       const startTab = validTabs.includes(hashTab)
         ? hashTab
-        : (validTabs.includes(initialTab) ? initialTab : 'coins');
+        : (validTabs.includes(initialTab) ? initialTab : 'coinmanager');
       switchTab(startTab);
     },
 
