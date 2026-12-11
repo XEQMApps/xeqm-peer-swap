@@ -23,6 +23,8 @@ from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from jinja2 import Environment, PackageLoader, select_autoescape
 from socket import error as SocketError
+
+from basicswap.app_info import loadAppConfig
 from urllib import parse
 from datetime import datetime, timedelta, timezone
 from email.utils import formatdate, parsedate_to_datetime
@@ -100,6 +102,8 @@ env = Environment(
     autoescape=select_autoescape(["html", "xml"]),
 )
 env.filters["formatts"] = format_timestamp
+
+APP_VERSION = loadAppConfig()["version"]
 
 
 def extractDomain(url):
@@ -623,6 +627,7 @@ class HttpHandler(BaseHTTPRequestHandler):
                 self.server.msg_id_counter = 0
 
         args_dict["version"] = version
+        args_dict["app_version"] = APP_VERSION
         args_dict["gui_version"] = GUI_VERSION
         args_dict["amm_version"] = AMM_VERSION
         args_dict["update_available"] = getattr(swap_client, "_update_available", False)

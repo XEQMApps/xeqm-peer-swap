@@ -8,8 +8,9 @@
 """Runs a coin manager job while BasicSwap is stopped.
 
 Started by the web UI (basicswap/coin_manager.py).  Waits for the BasicSwap
-process to exit, runs basicswap-prepare if the job needs it, applies storage
-settings, then starts BasicSwap again with its original arguments.
+process to exit, applies a software update or runs basicswap-prepare if the job
+needs it, applies storage settings, then starts BasicSwap again with its original
+arguments.
 
 Private keys that prepare prints are redacted from the log.
 """
@@ -22,6 +23,7 @@ import subprocess
 import sys
 import time
 
+from basicswap.app_info import INSTALL_STAMP, dependencyStamp
 from basicswap.coin_manager import (
     coreConfPath,
     jobPaths,
@@ -55,6 +57,74 @@ class Redactor:
         if KEY_HEADER_RE.search(line):
             self.in_key_block = line.rstrip().endswith(":")
         return LONG_SECRET_RE.sub("[redacted]", line)
+
+
+def applyUpdate(upd: dict, say) -> tuple:
+    """Fast-forward the checkout to upd["target"], reinstall deps if they changed.
+
+    On a dependency install failure the checkout is put back, so the restart
+    runs the old version with the dependencies it was installed with."""
+    repo = upd["repo"]
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", LC_ALL="C")
+
+    def run(cmd, timeout=900):
+        say("Running: " + " ".join(cmd))
+        rv = subprocess.run(
+            cmd, cwd=repo, env=env, capture_output=True, text=True, timeout=timeout
+        )
+        out = (rv.stdout + rv.stderr).strip()
+        if out:
+            say(out[-4000:])
+        if rv.returncode != 0:
+            raise RuntimeError(f"{cmd[0]} {cmd[1] if len(cmd) > 1 else ''} failed")
+        return rv.stdout.strip()
+
+    try:
+        old_head = run(["git", "rev-parse", "HEAD"])
+    except Exception as e:
+        return False, f"Update failed: {e}"
+    try:
+        run(["git", "merge", "--ff-only", upd["target"]])
+        say(f"Updated {old_head[:10]} -> {upd['target'][:10]}.")
+    except Exception as e:
+        return False, f"Update failed, nothing was changed: {e}"
+
+    stamp_path = os.path.join(sys.prefix, INSTALL_STAMP)
+    try:
+        with open(stamp_path) as fp:
+            have = fp.read().strip()
+    except OSError:
+        have = ""
+    want = dependencyStamp(repo)
+    if have == want:
+        say("Python dependencies unchanged.")
+        return True, ""
+    try:
+        py = sys.executable
+        run(
+            [
+                py,
+                "-m",
+                "pip",
+                "install",
+                "--quiet",
+                "--require-hashes",
+                "-r",
+                "requirements.txt",
+            ]
+        )
+        run([py, "-m", "pip", "install", "--quiet", "--no-deps", "-e", repo])
+        with open(stamp_path, "w") as fp:
+            fp.write(want + "\n")
+        say("Python dependencies updated.")
+        return True, ""
+    except Exception as e:
+        try:
+            run(["git", "reset", "--keep", old_head])
+            say(f"Rolled back to {old_head[:10]}.")
+        except Exception as e2:
+            say(f"Could not roll back: {e2}")
+        return False, f"Dependency install failed, kept the previous version: {e}"
 
 
 def main():
@@ -105,6 +175,10 @@ def main():
 
     ok = True
     error = ""
+    if job.get("update"):
+        setStatus("updating")
+        ok, error = applyUpdate(job["update"], say)
+
     if job.get("prepare_args"):
         setStatus("running_prepare")
         env = dict(os.environ)

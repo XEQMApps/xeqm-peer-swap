@@ -20,7 +20,7 @@
 
 
 
- {% set current_tab = active_tab if active_tab in ['coinmanager', 'networks', 'general', 'security', 'notifications', 'tor'] else 'coinmanager' %}
+ {% set current_tab = active_tab if active_tab in ['coinmanager', 'networks', 'general', 'security', 'notifications', 'tor', 'about'] else 'coinmanager' %}
  {% set tab_on = 'tab-button border-b-2 border-blue-500 text-blue-600 dark:text-blue-400 py-4 px-1 text-sm font-medium focus:outline-none focus:ring-0' %}
  {% set tab_off = 'tab-button border-b-2 border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600 py-4 px-1 text-sm font-medium focus:outline-none focus:ring-0' %}
  <section class="py-4">
@@ -45,6 +45,9 @@
       </button>
       <button class="{{ tab_on if current_tab == 'tor' else tab_off }}" data-tab="tor" id="tor-tab">
        Tor
+      </button>
+      <button class="{{ tab_on if current_tab == 'about' else tab_off }}" data-tab="about" id="about-tab">
+       About
       </button>
      </nav>
     </div>
@@ -605,6 +608,178 @@
     </div>
     <input type="hidden" name="formid" value="{{ form_id }}">
    </form>
+  </div>
+
+  <div class="tab-content{% if current_tab != 'about' %} hidden{% endif %}" id="about" role="tabpanel" aria-labelledby="about-tab">
+   {% if about %}
+   {% set ai = about.info %}
+   {% set chk = about.check %}
+   <div class="bsx-form">
+
+    {% if about.shutting_down %}
+    <section class="bsx-fs">
+     <div class="bsx-frow" style="border-top:0">
+      <span class="bsx-flabel">Updating</span>
+      <div class="bsx-ffield bsx-inline">
+       <span class="bsx-spinner" aria-hidden="true"></span>
+       <span id="bsx-about-restart-state">Waiting for BasicSwap to stop…</span>
+      </div>
+     </div>
+    </section>
+    {% endif %}
+
+    <section class="bsx-fs">
+     <h5 class="bsx-fs-title bsx-fs-head">
+      <span>About</span>
+      <span class="bsx-chip bsx-chip-accent">{{ ai.version }}</span>
+     </h5>
+     <div class="bsx-frow">
+      <span class="bsx-flabel">Software</span>
+      <div class="bsx-ffield"><span class="bsx-fvalue">{{ ai.name }} {{ ai.version }}</span></div>
+     </div>
+     <div class="bsx-frow">
+      <span class="bsx-flabel">Maintained by</span>
+      <div class="bsx-ffield">
+       <span class="bsx-fvalue"><strong>{{ ai.maintainer }}</strong></span>
+       <p class="bsx-fhelp">This software is maintained by {{ ai.maintainer }}. Updates come from the {{ ai.maintainer }} repository below.</p>
+      </div>
+     </div>
+     <div class="bsx-frow">
+      <span class="bsx-flabel">Based on</span>
+      <div class="bsx-ffield"><span class="bsx-fvalue">BasicSwap v{{ about.bsx_version }}</span></div>
+     </div>
+     {% if ai.repository %}
+     <div class="bsx-frow">
+      <span class="bsx-flabel">Repository</span>
+      <div class="bsx-ffield"><a class="bsx-fvalue" style="color:var(--bsx-accent)" href="{{ ai.repository }}" target="_blank" rel="noopener noreferrer">{{ ai.repository }}</a></div>
+     </div>
+     {% endif %}
+     <div class="bsx-frow">
+      <span class="bsx-flabel">Installed build</span>
+      <div class="bsx-ffield">
+       {% if ai.is_git and ai.commit %}
+       <span class="bsx-fvalue bsx-mono">{{ ai.local_branch }} @ {{ ai.commit }}</span>{% if ai.commit_date %} <span class="bsx-fhelp-inline">{{ ai.commit_date }}</span>{% endif %}
+       {% if ai.dirty %}<p class="bsx-fhelp bsx-fhelp-warn">Has local changes to tracked files.</p>{% endif %}
+       {% else %}
+       <span class="bsx-fvalue">Not a git checkout</span>
+       {% endif %}
+      </div>
+     </div>
+    </section>
+
+    <section class="bsx-fs">
+     <h5 class="bsx-fs-title bsx-fs-head">
+      <span>Software updates</span>
+      {% if chk and chk.ok %}
+       {% if chk.update_available %}<span class="bsx-chip bsx-chip-warn">Update available</span>
+       {% else %}<span class="bsx-chip bsx-chip-good">Up to date</span>{% endif %}
+      {% endif %}
+     </h5>
+     <form method="post" id="about-form">
+      <input type="hidden" name="formid" value="{{ form_id }}">
+      <div class="bsx-frow">
+       <span class="bsx-flabel">Update source</span>
+       <div class="bsx-ffield">
+        <span class="bsx-fvalue bsx-mono">{{ ai.remote }}/{{ ai.branch }}</span>
+        <p class="bsx-fhelp">Set in <code>config.json</code> at the top of the install folder.</p>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <span class="bsx-flabel">Check for updates</span>
+       <div class="bsx-ffield">
+        <button type="submit" name="about_check" value="1" class="bsx-btn bsx-btn-ghost bsx-btn-sm"{% if about.shutting_down %} disabled{% endif %}>Check for updates</button>
+        {% if chk and not chk.ok %}<p class="bsx-fhelp bsx-fhelp-warn">{{ chk.error }}</p>{% endif %}
+        {% if chk and chk.ok and not chk.update_available %}<p class="bsx-fhelp">You're running the latest version{% if chk.ahead %} ({{ chk.ahead }} local commit(s) not yet published){% endif %}.</p>{% endif %}
+       </div>
+      </div>
+
+      {% if chk and chk.ok and chk.update_available %}
+      <div class="bsx-frow">
+       <span class="bsx-flabel">New version</span>
+       <div class="bsx-ffield">
+        <span class="bsx-fvalue"><strong>{{ chk.latest_version }}</strong></span>
+        <span class="bsx-fhelp-inline">{{ chk.behind }} change{{ 's' if chk.behind != 1 }} · {{ chk.target_short }}</span>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <span class="bsx-flabel">What's new</span>
+       <div class="bsx-ffield">
+        <div class="bsx-statuslist bsx-changelog">
+         {% for c in chk.commits %}
+         <div><span class="bsx-mono bsx-muted">{{ c.date }}</span> {{ c.subject }}</div>
+         {% endfor %}
+         {% if chk.behind > chk.commits|length %}<div class="bsx-muted">…and {{ chk.behind - chk.commits|length }} more</div>{% endif %}
+        </div>
+       </div>
+      </div>
+      <div class="bsx-frow">
+       <span class="bsx-flabel">Install</span>
+       <div class="bsx-ffield">
+        {% if chk.can_update %}
+        <button type="submit" name="about_update" value="{{ chk.target }}" class="bsx-btn bsx-btn-primary bsx-btn-sm"
+         data-confirm="Update to {{ chk.latest_version }}? BasicSwap will stop, update and start again. Make sure no swaps are in progress.">Update now</button>
+        <p class="bsx-fhelp">BasicSwap stops, downloads the update, reinstalls Python packages if they changed, and starts again. Your wallets and settings are kept.</p>
+        {% else %}
+        <p class="bsx-fhelp bsx-fhelp-warn">{{ chk.blocked }}</p>
+        {% endif %}
+       </div>
+      </div>
+      {% endif %}
+
+      {% if about.last_update %}
+      <div class="bsx-frow">
+       <span class="bsx-flabel">Last update</span>
+       <div class="bsx-ffield">
+        {% if about.last_update.state == 'failed' %}
+        <span class="bsx-chip bsx-chip-warn">Failed</span> <span class="bsx-fhelp-inline">{{ about.last_update.error }}</span>
+        {% elif about.last_update.state == 'done' %}
+        <span class="bsx-chip bsx-chip-good">Installed</span>
+        {% else %}
+        <span class="bsx-chip">{{ about.last_update.state|replace('_', ' ') }}</span>
+        {% endif %}
+        <p class="bsx-fhelp">Log: <code>{{ about.log_path }}</code></p>
+       </div>
+      </div>
+      {% endif %}
+     </form>
+    </section>
+   </div>
+
+   <script>
+   (function () {
+     var form = document.getElementById('about-form');
+     if (form) {
+       form.addEventListener('submit', function (e) {
+         var btn = e.submitter;
+         if (btn && btn.dataset.confirm && !window.confirm(btn.dataset.confirm)) { e.preventDefault(); return; }
+         if (btn && btn.name === 'about_check') { btn.textContent = 'Checking…'; }
+       });
+     }
+     {% if about.shutting_down %}
+     var stateEl = document.getElementById('bsx-about-restart-state');
+     var wentDown = false, started = Date.now();
+     function poll() {
+       fetch('/json/help', { cache: 'no-store' }).then(function () {
+         if (wentDown) {
+           stateEl.textContent = 'Back online, reloading…';
+           window.location.href = '/settings?r=' + Date.now() + '#about';
+           return;
+         }
+         if (Date.now() - started > 120000) { stateEl.textContent = 'BasicSwap is still running. Reload this page to check.'; return; }
+         setTimeout(poll, 2000);
+       }).catch(function () {
+         wentDown = true;
+         stateEl.textContent = 'Stopped. Updating and starting again, this can take a few minutes…';
+         setTimeout(poll, 3000);
+       });
+     }
+     setTimeout(poll, 2000);
+     {% endif %}
+   })();
+   </script>
+   {% else %}
+   <div class="bsx-form"><p class="bsx-fintro">Restart BasicSwap to load the About page.</p></div>
+   {% endif %}
   </div>
 
  </div>

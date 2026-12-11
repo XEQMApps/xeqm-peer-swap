@@ -35,7 +35,7 @@
         <span class="text-coolGray-300 dark:text-gray-600" aria-hidden="true">·</span>
         <a class="text-coolGray-500 hover:text-coolGray-700 dark:text-gray-400 dark:hover:text-gray-200 font-medium" href="https://basicswapdex.com/terms" target="_blank" rel="noopener noreferrer">Terms</a>
         <span class="hidden sm:inline text-coolGray-300 dark:text-gray-600" aria-hidden="true">·</span>
-        <span>BSX v{{ version }} · GUI v{{ gui_version }} · AMM v{{ amm_version }}</span>
+        <span>{% if app_version %}{{ app_version }} · {% endif %}BSX v{{ version }} · GUI v{{ gui_version }} · AMM v{{ amm_version }}</span>
         {% if update_available and latest_version %}
         <a id="footer-update-badge" href="https://github.com/basicswap/basicswap/releases/tag/v{{ latest_version }}" target="_blank" rel="noopener noreferrer"
            class="inline-flex items-center self-start px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800">

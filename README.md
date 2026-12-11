@@ -4,6 +4,31 @@
 
 **[Official Website](https://basicswapdex.com)** | **[News](https://particl.news)** | **[Tutorials](https://academy.particl.io)** | **[Chat]( https://matrix.to/#/#basicswap:matrix.org )**
 
+## Quick start (Linux)
+
+This edition adds XEQM and is maintained by PeerLabX.
+
+```bash
+git clone https://github.com/XEQMApps/xeqm-basic-swap.git
+cd xeqm-basic-swap
+./init.sh
+```
+
+`init.sh` installs the system packages and Python dependencies it needs (it asks for
+`sudo` only to install packages), then opens a one-time setup page. If no browser
+opens, go to **http://127.0.0.1:12699/setup/** (it's printed at the end of the output):
+
+* **Create a new wallet:** shows a new 24-word Particl recovery phrase once. Write it
+  down, tick the box and press **Launch**.
+* **Restore from Particl recovery phrase:** enter an existing phrase.
+
+BasicSwap starts with the Particl wallet only. Add other coins in
+**Settings → Coin Manager**, and update the software from **Settings → About**.
+Run `./init.sh` again any time to start BasicSwap. `./init.sh --help` lists the options
+(for example `--datadir=`).
+
+The version number lives in [`config.json`](config.json).
+
 Table of Contents
 
 * [About](#about)

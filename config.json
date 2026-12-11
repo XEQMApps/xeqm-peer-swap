@@ -1,0 +1,10 @@
+{
+  "name": "BasicSwap XEQM",
+  "version": "v1.0.0_Beta.1",
+  "maintainer": "PeerLabX",
+  "repository": "https://github.com/XEQMApps/xeqm-basic-swap",
+  "update": {
+    "remote": "origin",
+    "branch": "main"
+  }
+}

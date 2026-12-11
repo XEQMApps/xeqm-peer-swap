@@ -8,6 +8,7 @@ import html
 
 from decimal import Decimal, InvalidOperation
 
+from .page_about import getAboutContext, handleAboutForm, isAboutForm
 from .page_coins import (
     getCoinManagerContext,
     handleCoinManagerForm,
@@ -62,6 +63,14 @@ def page_settings(self, url_split, post_string):
     if form_data and isCoinManagerForm(form_data):
         active_tab = "coinmanager"
         coin_manager_shutdown = handleCoinManagerForm(
+            swap_client, form_data, messages, err_messages
+        )
+        form_data = None
+    about_shutdown = False
+    about_check = None
+    if form_data and isAboutForm(form_data):
+        active_tab = "about"
+        about_shutdown, about_check = handleAboutForm(
             swap_client, form_data, messages, err_messages
         )
         form_data = None
@@ -743,7 +752,8 @@ def page_settings(self, url_split, post_string):
     }
 
     coin_manager = getCoinManagerContext(swap_client, coin_manager_shutdown)
-    if coin_manager_shutdown:
+    about = getAboutContext(swap_client, about_shutdown, about_check)
+    if coin_manager_shutdown or about_shutdown:
         # The coin manager helper waits for this process to exit.
         swap_client.stopRunning()
 
@@ -765,6 +775,7 @@ def page_settings(self, url_split, post_string):
             "active_tab": active_tab,
             "swap_wallets_prune": swap_wallets_prune,
             "cm": coin_manager,
+            "about": about,
         },
         extra_headers=extra_headers,
     )

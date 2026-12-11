@@ -807,3 +807,4 @@ html.dark .bsx-seg button[aria-pressed="true"] {
 }
 .bsx-to-top.bsx-to-top-show { opacity: 1; visibility: visible; transform: none; }
 .bsx-to-top:hover { border-color: var(--bsx-accent); color: var(--bsx-accent); }
+.bsx-changelog { max-height: 16rem; overflow-y: auto; }
