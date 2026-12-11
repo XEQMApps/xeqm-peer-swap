@@ -34,6 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
 from basicswap.bin.tor_launcher import LOCAL_TOR_ENV
+from basicswap.brand import FAVICON_LINK, LOGO_SVG
 from basicswap.contrib.mnemonic import Mnemonic
 
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -264,6 +265,7 @@ a.choice{display:block;color:inherit;text-decoration:none;transition:border-colo
 textarea{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:.7rem;font:.95rem ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
 textarea:focus{outline:none;border-color:var(--accent)}
 @media(max-width:600px){.words{grid-template-columns:repeat(2,1fr)}}
+.brand{margin:0 0 1.2rem}.brand svg{height:34px;width:auto;display:block}
 """
 
 
@@ -272,11 +274,14 @@ def page(title: str, body: str, script: str = "") -> bytes:
         (
             "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-            "<title>{}</title><style>{}</style></head><body><main>{}</main>{}</body></html>"
+            "<title>{}</title>{}<style>{}</style></head><body><main>"
+            "<div class='brand'>{}</div>{}</main>{}</body></html>"
         )
         .format(
             html.escape(title),
+            FAVICON_LINK,
             PAGE_CSS,
+            LOGO_SVG,
             body,
             "<script>{}</script>".format(script) if script else "",
         )

@@ -1,4 +1,16 @@
-# BasicSwap DEX (BSX)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="basicswap/static/images/logos/peerswap-logo.svg">
+    <img src="basicswap/static/images/logos/peerswap-logo-dark.svg" alt="PeerSwap" height="64">
+  </picture>
+</p>
+
+# PeerSwap
+
+PeerSwap is a decentralized, cross-chain atomic swap exchange with XEQM support, maintained by
+PeerLabX. It is built on [BasicSwap](https://github.com/basicswap/basicswap).
+
+**Version:** [v1.0.0_Beta.1](config.json)<!-- keep in sync with "version" in config.json -->
 
 > [!TIP]
 > **Easy install (Linux only):** three scripts in the [`install`](install) folder.
@@ -6,19 +18,16 @@
 >
 > | Script | What it does |
 > |---|---|
-> | [`./install/init.sh`](install/init.sh) | Installs everything and opens wallet setup; later runs just start BasicSwap. |
-> | [`./install/restart.sh`](install/restart.sh) | Stops BasicSwap cleanly and starts it again. |
+> | [`./install/init.sh`](install/init.sh) | Installs everything and opens wallet setup; later runs just start PeerSwap. |
+> | [`./install/restart.sh`](install/restart.sh) | Stops PeerSwap cleanly and starts it again. |
 > | [`./install/clean.sh`](install/clean.sh) | Removes the install to start over; wallets are backed up, not deleted. |
 >
 > Run any of them with `--help` for options.
 
-![BasicswapDEX Preview](.github-readme/basicswap_header.jpg)
-
-**[Official Website](https://basicswapdex.com)** | **[News](https://particl.news)** | **[Tutorials](https://academy.particl.io)** | **[Chat]( https://matrix.to/#/#basicswap:matrix.org )**
+**BasicSwap (upstream):** **[Official Website](https://basicswapdex.com)** | **[News](https://particl.news)** | **[Tutorials](https://academy.particl.io)** | **[Chat]( https://matrix.to/#/#basicswap:matrix.org )**
 
 ## Quick start (Linux)
 
-This edition adds XEQM and is maintained by PeerLabX.
 
 ```bash
 git clone https://github.com/XEQMApps/xeqm-basic-swap.git
@@ -34,18 +43,18 @@ opens, go to **http://127.0.0.1:12699/setup/** (it's printed at the end of the o
   down, tick the box and press **Launch**.
 * **Restore from Particl recovery phrase:** enter an existing phrase.
 
-BasicSwap starts with the Particl wallet only. Add other coins in
+PeerSwap starts with the Particl wallet only. Add other coins in
 **Settings → Coin Manager**, and update the software from **Settings → About**.
-Run `./install/init.sh` again any time to start BasicSwap. `./install/init.sh --help` lists the options
+Run `./install/init.sh` again any time to start PeerSwap. `./install/init.sh --help` lists the options
 (for example `--datadir=`).
 
 Tor is on by default: `init.sh` installs Tor and runs a private Tor instance for
-BasicSwap (ports 19050/19051, separate from any system Tor), and new installs use
+PeerSwap (ports 19050/19051, separate from any system Tor), and new installs use
 both SMSG and Nostr for offers. Use `./install/init.sh --no-tor` on first setup to skip Tor,
 or switch it in **Settings → Tor** later. An XEQM full node can't use Tor; use an
 XEQM remote node for privacy.
 
-Use `./install/restart.sh` to stop BasicSwap cleanly and start it again, or
+Use `./install/restart.sh` to stop PeerSwap cleanly and start it again, or
 `./install/restart.sh --stop` to just stop it.
 
 ### Windows (WSL 2)
@@ -58,11 +67,11 @@ The scripts run unchanged in Ubuntu under WSL 2 (Windows Subsystem for Linux):
 
 Notes:
 
-* Use Ubuntu **24.04** or newer. BasicSwap needs Python 3.11+, which Ubuntu 22.04 doesn't have.
+* Use Ubuntu **24.04** or newer. PeerSwap needs Python 3.11+, which Ubuntu 22.04 doesn't have.
 * Wallets are stored inside Ubuntu (`~/.basicswap`), reachable from Windows at
   `\\wsl$\Ubuntu-24.04\home\<user>\.basicswap`. Removing the Ubuntu distribution deletes
   them, so back up your recovery phrase.
-* BasicSwap stops when WSL shuts down (for example after a reboot). Open Ubuntu and run
+* PeerSwap stops when WSL shuts down (for example after a reboot). Open Ubuntu and run
   `./install/init.sh` to start it again.
 
 The version number lives in [`config.json`](config.json).
@@ -80,13 +89,13 @@ Table of Contents
 
 ## About
 
-**BasicSwap** is the world’s most secure and decentralized DEX. It facilitates cross-chain atomic swaps by enabling peers to interact directly with each other within a free and open environment without central points of failure.
+**PeerSwap** is the world’s most secure and decentralized DEX. It facilitates cross-chain atomic swaps by enabling peers to interact directly with each other within a free and open environment without central points of failure.
 
 This DEX is fully non-custodial and features a decentralized order book, letting you create or accept swap offers without any fees, counterparties, or the need for accounts.
 
-Built as a low-friction, highly secure solution to the frequent losses of funds on centralized exchanges (e.g., FTX, BitFinex, MtGox), **BasicSwap** aims to provide more reliable and secure cryptocurrency trading conditions for everyone.
+Built as a low-friction, highly secure solution to the frequent losses of funds on centralized exchanges (e.g., FTX, BitFinex, MtGox), **PeerSwap** aims to provide more reliable and secure cryptocurrency trading conditions for everyone.
 
-**BasicSwap** is currently in active development by the community. While it already offers some of the essential trading features you'd expect from an exchange, more features and quality-of-life improvements are being worked on with the goal to provide a smoother user experience.
+**PeerSwap** is currently in active development by the community. While it already offers some of the essential trading features you'd expect from an exchange, more features and quality-of-life improvements are being worked on with the goal to provide a smoother user experience.
 
 ## Features
 
@@ -94,21 +103,21 @@ Built as a low-friction, highly secure solution to the frequent losses of funds 
 * **Decentralized order book** — Make or take swap offers on a completely decentralized order book system.
 * **No third-party or middleman** — Trade crypto with no intermediaries, completely eliminating central points of failure.
 * **No trading fees** — Only pay the typical cryptocurrency network fee.
-* **Superior financial privacy** — Protect your financial information from unauthorized access with BasicSwap’s privacy-conscious technology.
+* **Superior financial privacy** — Protect your financial information from unauthorized access with PeerSwap’s privacy-conscious technology.
 * **Full Monero support** — Swap Monero with a variety of other cryptocurrencies like Bitcoin or Particl. No wrapped assets or layer-2 involved.
 * **User-friendly interface** — Enjoy all these features within a user-friendly and intuitive interface that handles all the complicated parts for you.
 
 ## Under the Hood
 
-**BasicSwap** can be best understood as the decentralized version of the SWIFT messaging network; providing a decentralized messaging protocol that allows for peers to connect directly with each other with the purpose of executing atomic swaps without central points of failure and using official core wallets (Bitcoin Core, Litecoin Core, etc).
+**PeerSwap** can be best understood as the decentralized version of the SWIFT messaging network; providing a decentralized messaging protocol that allows for peers to connect directly with each other with the purpose of executing atomic swaps without central points of failure and using official core wallets (Bitcoin Core, Litecoin Core, etc).
 
-**BasicSwap** does not process, initiate, or execute swaps; it merely enables peers to communicate with each other and exchange the required information to simplify the process of using atomic swaps on the respective blockchains of the coins being swapped.
+**PeerSwap** does not process, initiate, or execute swaps; it merely enables peers to communicate with each other and exchange the required information to simplify the process of using atomic swaps on the respective blockchains of the coins being swapped.
 
-In essence, **BasicSwap** operates merely as a decentralized messaging protocol supplemented by a user-friendly interface.
+In essence, **PeerSwap** operates merely as a decentralized messaging protocol supplemented by a user-friendly interface.
 
 ## Available Assets
 
-BasicSwap is compatible with the following digital assets.
+PeerSwap is compatible with the following digital assets.
 
 <table>
   <tr>
@@ -215,7 +224,7 @@ BasicSwap is compatible with the following digital assets.
   </tr>
 </table>
 
-If you’d like to add a cryptocurrency to BasicSwap, refer to how other cryptocurrencies have been integrated to the DEX by following [this link](https://academy.particl.io/en/latest/basicswap-guides/basicswapguides_apply.html).
+If you’d like to add a cryptocurrency to PeerSwap, refer to how other cryptocurrencies have been integrated to the DEX by following [this link](https://academy.particl.io/en/latest/basicswap-guides/basicswapguides_apply.html).
 
 # Participate
 
@@ -243,4 +252,4 @@ If you encounter an issue or try to accomplish something not mentioned in any of
 
 # License
 
-BasicSwap is released under MIT software license.
+PeerSwap is released under the MIT software license. It is based on BasicSwap, also MIT licensed.

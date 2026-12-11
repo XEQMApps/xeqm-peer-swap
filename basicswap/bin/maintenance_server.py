@@ -21,6 +21,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from basicswap.brand import FAVICON_LINK, LOGO_SVG
+
 MAINTENANCE_HEADER = "X-BSX-Maintenance"
 
 STATE_TEXT = {
@@ -45,6 +47,7 @@ PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PeerSwap is busy</title>
+{favicon}
 <style>
  :root {{ color-scheme: light dark; }}
  body {{ font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; display: flex;
@@ -58,9 +61,11 @@ PAGE = """<!DOCTYPE html>
  .spin {{ width: 1rem; height: 1rem; border: 2px solid #9ca3af; border-top-color: #2563eb; border-radius: 50%;
          animation: s 0.9s linear infinite; flex: none; }}
  @keyframes s {{ to {{ transform: rotate(360deg); }} }}
+ .brand {{ margin: 0 0 1rem; }} .brand svg {{ height: 30px; width: auto; display: block; }}
  .note {{ margin-top: 1rem; padding: .6rem .8rem; border-radius: 8px; background: rgba(234,179,8,.15); font-size: .9rem; }}
 </style></head>
 <body><div class="card" role="status" aria-live="polite">
+ <div class="brand">{logo}</div>
  <h1><span class="spin" aria-hidden="true"></span><span id="title">{title}</span></h1>
  <p class="muted" id="state">{state}</p>
  <p class="muted">Elapsed: <span id="elapsed">{elapsed}</span>. This page reloads into PeerSwap when it's back.</p>
@@ -139,6 +144,8 @@ class MaintenanceServer:
                     elapsed=html.escape(info["elapsed"]),
                     elapsed_s=info["elapsed_s"],
                     note=note,
+                    logo=LOGO_SVG,
+                    favicon=FAVICON_LINK,
                     header=MAINTENANCE_HEADER,
                     return_to=json.dumps(path + "?r=" + str(int(time.time()))),
                 )
