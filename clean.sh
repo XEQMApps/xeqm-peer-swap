@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Undo what init.sh set up, to practise a fresh install.
 #
-#   1. Stops BasicSwap (and its coin daemons) for the data directory.
+#   1. Stops every BasicSwap on this machine (and its coin daemons), whatever its
+#      data directory, since a second instance would hold the ports init.sh needs.
+#      Only the data directory below is moved or deleted; other ones are left alone.
 #   2. Moves the data directory aside to <datadir>.backup-<date>, keeping wallets.
 #      With --delete-data it is deleted instead (asks you to type DELETE).
 #   3. Removes the Python environment (.venv).
@@ -35,7 +37,7 @@ ASSUME_YES=0
 say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mWarning:\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31mError:\033[0m %s\n' "$*" >&2; exit 1; }
-usage() { sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 for arg in "$@"; do
   case "$arg" in
@@ -77,6 +79,61 @@ ask() {  # question -> 0 if yes
   [[ "$reply" =~ ^[Yy]([Ee][Ss])?$ ]]
 }
 
+# ---------------------------------------------------------------- find BasicSwap processes
+# Every instance is found, not only the one for $DATADIR: two instances share the
+# same ports (Particl RPC, UI on 12700), so a leftover one breaks the next init.sh.
+self=$$
+is_datadir() { [ -n "$1" ] && { [ -f "$1/basicswap.json" ] || [ -d "$1/particl" ]; }; }
+
+run_pids=(); setup_pids=(); daemon_pids=(); instance_dirs=()
+add_dir() {  # remember a data directory once
+  local d
+  is_datadir "$1" || return 0
+  for d in ${instance_dirs[@]+"${instance_dirs[@]}"}; do [ "$d" = "$1" ] && return 0; done
+  instance_dirs+=("$1")
+}
+arg_value() {  # "args" "--opt=" -> value of --opt=VALUE, or nothing
+  case " $1" in *" $2"*) local v="${1#*"$2"}"; echo "${v%% *}" ;; esac
+}
+
+scan_processes() {
+  run_pids=(); setup_pids=(); daemon_pids=(); instance_dirs=()
+  local procs pid args exe d
+  procs="$(ps -eo pid=,args=)"
+  # Pass 1: BasicSwap's own processes, and the data directories in use.
+  while read -r pid args; do
+    [ -n "$pid" ] && [ "$pid" != "$self" ] || continue
+    case "$args" in *clean.sh*) continue ;; esac  # this script and its subshells
+    exe="${args%% *}"
+    case "$args" in
+      *basicswap.bin.run*|*basicswap-run*)
+        run_pids+=("$pid"); add_dir "$(arg_value "$args" --datadir=)" ;;
+      *basicswap.bin.first_run*|*basicswap.bin.prepare*|*basicswap-prepare*)
+        setup_pids+=("$pid"); add_dir "$(arg_value "$args" --datadir=)" ;;
+      *basicswap.bin.coin_manager_job*)
+        setup_pids+=("$pid"); add_dir "$(dirname "${args##* }")" ;;
+      *gpg-agent*--homedir*)
+        d="${args#*--homedir }"; add_dir "${d%% *}"; add_dir "$(dirname "${d%% *}")" ;;
+      *)
+        # Coin daemons run from <datadir>/bin/<coin>/, even after BasicSwap is gone.
+        case "$exe" in */bin/*/*) add_dir "${exe%/bin/*}" ;; esac ;;
+    esac
+  done <<< "$procs"
+  add_dir "$DATADIR"
+  # Pass 2: coin daemons and gpg-agents belonging to any of those data directories.
+  while read -r pid args; do
+    [ -n "$pid" ] && [ "$pid" != "$self" ] || continue
+    case "$args" in *clean.sh*|*basicswap.bin.*|*basicswap-run*|*basicswap-prepare*) continue ;; esac
+    exe="${args%% *}"
+    for d in ${instance_dirs[@]+"${instance_dirs[@]}"}; do
+      case "$exe $args " in
+        "$d/"*|*"datadir=$d/"*|*"config-file=$d/"*|*"--homedir $d/gnupg "*) daemon_pids+=("$pid"); break ;;
+      esac
+    done
+  done <<< "$procs"
+}
+scan_processes
+
 # ---------------------------------------------------------------- plan
 backup_dir="$DATADIR.backup-$(date +%Y%m%d-%H%M%S)"
 pkgs=()
@@ -90,7 +147,13 @@ fi
 
 echo
 say "This will reset BasicSwap so you can install it fresh:"
-echo "  - Stop BasicSwap and its coin daemons using $DATADIR"
+nprocs=$(( ${#run_pids[@]} + ${#setup_pids[@]} + ${#daemon_pids[@]} ))
+if [ "$nprocs" -gt 0 ]; then
+  echo "  - Stop every running BasicSwap and its coin daemons ($nprocs processes), data directories:"
+  for d in ${instance_dirs[@]+"${instance_dirs[@]}"}; do echo "      $d"; done
+else
+  echo "  - Stop BasicSwap: nothing is running"
+fi
 case "$DATA_MODE" in
   backup) [ -e "$DATADIR" ] && echo "  - Move $DATADIR to $backup_dir (wallets kept)" || echo "  - Data directory $DATADIR: not present" ;;
   delete) [ -e "$DATADIR" ] && echo "  - PERMANENTLY DELETE $DATADIR, including all wallets" || echo "  - Data directory $DATADIR: not present" ;;
@@ -121,17 +184,6 @@ if [ "$DATA_MODE" = delete ] && [ -e "$DATADIR" ]; then
 fi
 
 # ---------------------------------------------------------------- stop processes
-self=$$
-pids_matching() {  # substring match on each command line; a trailing space in $1 means "end of argument"
-  ps -eo pid=,args= | while read -r pid args; do
-    [ "$pid" = "$self" ] && continue
-    case "$args" in *clean.sh*) continue ;; esac  # this script and its subshells
-    case "$args " in
-      *"$1"*) echo "$pid" ;;
-    esac
-  done
-}
-
 stop_pids() {  # signal seconds pids...
   local sig="$1" secs="$2"; shift 2
   [ $# -gt 0 ] || return 0
@@ -145,30 +197,26 @@ stop_pids() {  # signal seconds pids...
   return 1
 }
 
-run_pids=()
-setup_pids=()
-for pid in $(pids_matching "--datadir=$DATADIR "); do
-  args="$(ps -o args= -p "$pid" 2>/dev/null || true)"
-  case "$args" in
-    *basicswap.bin.run*|*basicswap-run*) run_pids+=("$pid") ;;
-    *basicswap.bin.first_run*|*basicswap.bin.prepare*|*coin_manager_job*) setup_pids+=("$pid") ;;
-  esac
-done
-if [ ${#run_pids[@]} -gt 0 ]; then
-  say "Stopping BasicSwap (pid ${run_pids[*]})…"
-  stop_pids INT 120 "${run_pids[@]}" || { warn "BasicSwap didn't stop in time, forcing."; stop_pids KILL 10 "${run_pids[@]}" || true; }
-fi
+scan_processes  # again: things may have changed while the prompt was open
+# Setup and the coin manager job first: the job restarts BasicSwap when it finishes.
 if [ ${#setup_pids[@]} -gt 0 ]; then
   say "Stopping setup/helper processes (pid ${setup_pids[*]})…"
   stop_pids TERM 30 "${setup_pids[@]}" || stop_pids KILL 10 "${setup_pids[@]}" || true
 fi
-# Coin daemons and gpg-agent started for this data dir.
-left=()
-while read -r pid; do [ -n "$pid" ] && left+=("$pid"); done < <(pids_matching "$DATADIR/")
-if [ ${#left[@]} -gt 0 ]; then
-  say "Stopping leftover processes using $DATADIR (pid ${left[*]})…"
-  stop_pids TERM 60 "${left[@]}" || stop_pids KILL 10 "${left[@]}" || true
+# SIGINT is BasicSwap's clean shutdown (Ctrl+C); it stops the daemons it started.
+if [ ${#run_pids[@]} -gt 0 ]; then
+  say "Stopping BasicSwap (pid ${run_pids[*]})…"
+  stop_pids INT 120 "${run_pids[@]}" || { warn "BasicSwap didn't stop in time, forcing."; stop_pids KILL 10 "${run_pids[@]}" || true; }
 fi
+# Coin daemons and gpg-agents still left over, from any instance.
+scan_processes
+if [ ${#daemon_pids[@]} -gt 0 ]; then
+  say "Stopping leftover coin daemons (pid ${daemon_pids[*]})…"
+  stop_pids TERM 60 "${daemon_pids[@]}" || stop_pids KILL 10 "${daemon_pids[@]}" || true
+fi
+scan_processes
+nprocs=$(( ${#run_pids[@]} + ${#setup_pids[@]} + ${#daemon_pids[@]} ))
+[ "$nprocs" -eq 0 ] || warn "Still running: ${run_pids[*]-} ${setup_pids[*]-} ${daemon_pids[*]-}"
 
 # ---------------------------------------------------------------- data directory
 if [ -e "$DATADIR" ]; then
