@@ -24,6 +24,7 @@ docker/.env
 compose-dev.yaml
 
 /context
+/release
 
 # init.sh: OS packages it installed, read by clean.sh
 /.bsx-system-packages
