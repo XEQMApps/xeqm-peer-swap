@@ -10,7 +10,13 @@ import re
 
 from basicswap import __version__ as bsx_version
 from basicswap.app_info import buildUpdateJob, checkForUpdate, localInfo
-from basicswap.coin_manager import jobPaths, launchJob, readJobStatus
+from basicswap.coin_manager import (
+    _checkNoActiveJob,
+    isJobActive,
+    jobPaths,
+    launchJob,
+    readJobStatus,
+)
 from .page_coins import _checkNoSwaps, _dockerMode
 from .util import get_data_entry, have_data_entry
 
@@ -33,6 +39,7 @@ def handleAboutForm(swap_client, form_data, messages, err_messages) -> tuple:
                 messages.append("You're running the latest version.")
             return False, result
 
+        _checkNoActiveJob(swap_client.data_dir)
         target = get_data_entry(form_data, "about_update").strip().lower()
         if not COMMIT_RE.match(target):
             raise ValueError("Invalid update target.")
@@ -68,7 +75,7 @@ def getAboutContext(swap_client, shutting_down: bool, check_result) -> dict:
         "info": localInfo(),
         "bsx_version": bsx_version,
         "check": check_result,
-        "shutting_down": shutting_down,
+        "shutting_down": shutting_down or isJobActive(swap_client.data_dir),
         "last_update": last_update,
         "log_path": jobPaths(swap_client.data_dir)["log"],
     }

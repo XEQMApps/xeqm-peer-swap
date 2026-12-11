@@ -1,7 +1,7 @@
 <div class="bsx-coins">
  <div>
 
-  {% if cm.shutting_down %}
+  {% if cm.job_active %}
   <div id="bsx-coins-restarting" class="bsx-panel p-4 mb-4 flex items-center gap-3">
    <span class="bsx-spinner" aria-hidden="true"></span>
    <div>
@@ -317,14 +317,48 @@
     if (btn && btn.name && btn.name.indexOf('apply_') === 0) sessionStorage.setItem('bsx-last-edit', btn.name.slice(6));
   });
 
-  document.getElementById('coins-form').addEventListener('submit', function (e) {
+  // One change at a time: the first Coin Manager action locks the whole form
+  // (and the About update) until BasicSwap has restarted.
+  var CM_ACTIONS = ['add_coin', 'set_mode', 'set_prune', 'enable_coin', 'disable_coin', 'restart_now'];
+  var coinsForm = document.getElementById('coins-form');
+  function lockCoinManager(message) {
+    coinsForm.dataset.busy = '1';
+    document.querySelectorAll('#coins-form button[type="submit"], #coins-form [data-switch-apply], #about-form button[type="submit"]').forEach(function (b) {
+      b.disabled = true;
+      b.setAttribute('aria-disabled', 'true');
+    });
+    var panel = document.getElementById('bsx-coins-restarting');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'bsx-coins-restarting';
+      panel.className = 'bsx-panel p-4 mb-4 flex items-center gap-3';
+      panel.innerHTML = '<span class="bsx-spinner" aria-hidden="true"></span><div><div class="font-semibold bsx-text"></div>' +
+        '<div class="text-sm bsx-muted">BasicSwap will stop, apply it and start again. Other changes are locked until then.</div></div>';
+      coinsForm.parentNode.insertBefore(panel, coinsForm);
+      panel.querySelector('.font-semibold').textContent = message;
+    }
+  }
+  coinsForm.addEventListener('submit', function (e) {
     var btn = e.submitter;
+    if (coinsForm.dataset.busy) { e.preventDefault(); return; }
     if (btn && btn.dataset.confirm && !window.confirm(btn.dataset.confirm)) {
       e.preventDefault();
+      return;
     }
+    if (!btn || CM_ACTIONS.indexOf(btn.name) === -1) return;
+    coinsForm.dataset.busy = '1'; // blocks a second submit straight away
+    // Disable after this event: disabling the clicked button now would drop it from the post.
+    setTimeout(function () {
+      if (e.defaultPrevented) { delete coinsForm.dataset.busy; return; }
+      var label = btn.textContent.trim();
+      lockCoinManager(btn.name === 'add_coin' ? label.replace(/^Add /, 'Adding ') + '…' : 'Applying the change…');
+    }, 0);
   });
+  {% if cm.job_active %}
+  lockCoinManager('A change is being applied…');
+  {% endif %}
 
-  {% if cm.shutting_down %}
+  {% if cm.job_active %}
   var stateEl = document.getElementById('bsx-coins-restart-state');
   var wentDown = false;
   var started = Date.now();

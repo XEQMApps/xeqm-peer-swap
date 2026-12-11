@@ -23,6 +23,8 @@ from basicswap.coin_manager import (
     formatBytes,
     getDisplayName,
     getSupportedCoins,
+    isJobActive,
+    _checkNoActiveJob,
     hasPrunedChain,
     jobPaths,
     launchJob,
@@ -68,6 +70,7 @@ def handleCoinManagerForm(swap_client, form_data, messages, err_messages) -> boo
     shutting_down = False
     docker_mode = _dockerMode()
     try:
+        _checkNoActiveJob(swap_client.data_dir)
         restart = not docker_mode and toBool(
             get_data_entry_or(form_data, "auto_restart", "false")
         )
@@ -278,6 +281,8 @@ def getCoinManagerContext(swap_client, shutting_down: bool = False) -> dict:
         "job_status": readJobStatus(swap_client.data_dir),
         "job_log": jobPaths(swap_client.data_dir)["log"],
         "shutting_down": shutting_down,
+        # Pending job from this or another tab: lock every Coin Manager action.
+        "job_active": shutting_down or isJobActive(swap_client.data_dir),
     }
 
 

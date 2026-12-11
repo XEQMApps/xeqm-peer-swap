@@ -17,6 +17,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 
 from basicswap.chainparams import chainparams
@@ -437,10 +438,18 @@ ACTIVE_JOB_STATES = (
 ACTIVE_JOB_MAX_AGE = 30 * 60
 
 
-def _checkNoActiveJob(paths: dict) -> None:
-    """Refuse a second job while one is pending: BasicSwap keeps serving pages
-    for a few seconds while it shuts down, and a second post would overwrite
-    the first job before its helper reads it."""
+# One job per BasicSwap process: once a job is launched this process is about
+# to stop, so every later request is refused.  The lock makes check-and-launch
+# atomic, as the HTTP server handles requests on parallel threads.
+_job_lock = threading.Lock()
+_job_launched = False
+
+
+def isJobActive(data_dir: str) -> bool:
+    """True while a Coin Manager job / update is pending or running."""
+    if _job_launched:
+        return True
+    paths = jobPaths(data_dir)
     now = time.time()
     busy = False
     try:
@@ -457,7 +466,14 @@ def _checkNoActiveJob(paths: dict) -> None:
             )
         except (OSError, ValueError):
             pass
-    if busy:
+    return busy
+
+
+def _checkNoActiveJob(data_dir: str) -> None:
+    """Refuse a second job while one is pending: BasicSwap keeps serving pages
+    for a few seconds while it shuts down, and a second post would overwrite
+    the first job before its helper reads it."""
+    if isJobActive(data_dir):
         raise ValueError(
             "Another change is already being applied and BasicSwap is about to "
             "restart. Wait for it to finish, then try again."
@@ -470,9 +486,16 @@ def launchJob(
     """Write the job file and start the helper in its own session.
 
     The caller stops BasicSwap afterwards; the helper waits for it to exit."""
+    global _job_launched
+    with _job_lock:
+        _checkNoActiveJob(swap_client.data_dir)
+        _launchJob(swap_client, job, restart, wallet_password)
+        _job_launched = True
+
+
+def _launchJob(swap_client, job: dict, restart: bool, wallet_password: str) -> None:
     data_dir = swap_client.data_dir
     paths = jobPaths(data_dir)
-    _checkNoActiveJob(paths)
     job = dict(job)
     job["data_dir"] = data_dir
     job["wait_pid"] = os.getpid()
@@ -482,7 +505,12 @@ def launchJob(
     job["cwd"] = os.getcwd()
     job["created"] = int(time.time())
 
-    fd = os.open(paths["job"], os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.remove(paths["job"])  # stale: isJobActive() already ruled out a live one
+    except FileNotFoundError:
+        pass
+    # O_EXCL: fails rather than overwrite if another process got here first.
+    fd = os.open(paths["job"], os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as fp:
         json.dump(job, fp, indent=2)
 
