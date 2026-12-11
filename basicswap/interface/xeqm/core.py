@@ -42,6 +42,28 @@ XEQM_RPC_PORT = int(os.getenv("XEQM_RPC_PORT", 39298))
 XEQM_P2P_PORT = int(os.getenv("XEQM_P2P_PORT", 0))  # 0 keeps the network default
 XEQM_WALLET_RPC_PORT = int(os.getenv("XEQM_WALLET_RPC_PORT", 39498))
 XEQM_WALLET_RPC_HOST = os.getenv("XEQM_WALLET_RPC_HOST", "127.0.0.1")
+
+# Mainnet seed nodes written to xeqmd.conf as seed-node= lines.  xeqm-d's
+# built-in seed list (src/network_config/mainnet.h) has stale IPs: on
+# 2026-12-11 only 2 of its 5 accepted connections, so fresh nodes could sit
+# with no peers for many minutes.  IPs, not hostnames: xeqm-d exits if a
+# seed-node name doesn't resolve (e.g. starting offline).  Set
+# XEQM_SEED_NODES="ip:port,..." to override, or "" to use only the built-ins.
+_DEFAULT_XEQM_SEED_NODES = (
+    "144.217.7.129:9230",  # seed-1.xeqmlabs.com
+    "129.159.176.15:9230",  # seed-2.xeqmlabs.com
+    "5.78.221.246:9230",  # seed-3.xeqmlabs.com
+    "158.220.116.207:9230",  # seed-4.xeqmlabs.com
+    "217.216.108.148:9230",  # seed-5.xeqmlabs.com
+    "217.77.5.231:9230",  # pn-2.xeqmlabs.com
+    "116.203.197.150:9230",  # pn-4.xeqmlabs.com
+    "46.250.241.236:9230",  # pn-5.xeqmlabs.com
+)
+XEQM_SEED_NODES = [
+    n.strip()
+    for n in os.getenv("XEQM_SEED_NODES", ",".join(_DEFAULT_XEQM_SEED_NODES)).split(",")
+    if n.strip()
+]
 XEQM_WALLET_RPC_USER = os.getenv("XEQM_WALLET_RPC_USER", "xeqm_wallet_user")
 XEQM_WALLET_RPC_PWD = os.getenv("XEQM_WALLET_RPC_PWD", "") or secrets.token_hex(16)
 XEQM_RPC_USER = os.getenv("XEQM_RPC_USER", "")
@@ -192,6 +214,9 @@ class XEQMPrepare(XMRPrepare):
             fp.write("rpc-admin=none\n")
             if XEQM_P2P_PORT > 0:
                 fp.write(f"p2p-bind-port={XEQM_P2P_PORT + ctx.port_offset}\n")
+            if chain == "mainnet":
+                for seed in XEQM_SEED_NODES:
+                    fp.write(f"seed-node={seed}\n")
             # No prune-blockchain: xeqm-d rejects it in a config file and has pruning disabled.
 
             if self.rpc_user != "":

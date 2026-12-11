@@ -13,6 +13,7 @@ from basicswap.coin_manager import (
     PRUNABLE_BTC_FAMILY,
     REMOTE_NODE_COINS,
     REMOTE_NODE_DEFAULT_PORTS,
+    REMOTE_NODE_PRESETS,
     RESTORE_HEIGHT_ARGS,
     availableAddModes,
     chainDbPath,
@@ -198,6 +199,7 @@ def getCoinManagerContext(swap_client, shutting_down: bool = False) -> dict:
             "is_evm": name in evm_coins,
             "remote_capable": name in REMOTE_NODE_COINS,
             "remote_port_hint": REMOTE_NODE_DEFAULT_PORTS.get(name, ""),
+            "remote_presets": REMOTE_NODE_PRESETS.get(name, []),
             "has_restore_height": name in RESTORE_HEIGHT_ARGS,
             "default_prune_mb": PRUNABLE_BTC_FAMILY.get(name),
         }

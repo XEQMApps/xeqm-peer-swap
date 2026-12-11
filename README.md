@@ -26,6 +26,8 @@ BasicSwap starts with the Particl wallet only. Add other coins in
 **Settings → Coin Manager**, and update the software from **Settings → About**.
 Run `./init.sh` again any time to start BasicSwap. `./init.sh --help` lists the options
 (for example `--datadir=`).
+Use `./restart.sh` to stop BasicSwap cleanly and start it again, or
+`./restart.sh --stop` to just stop it.
 
 The version number lives in [`config.json`](config.json).
 

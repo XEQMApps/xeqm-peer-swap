@@ -47,7 +47,32 @@ ELECTRUM_COINS = {"bitcoin": "btc", "litecoin": "ltc"}
 
 # Monero-family coins that can use a remote node; env prefix used by prepare.
 REMOTE_NODE_COINS = {"monero": "XMR", "wownero": "WOW", "xeqm": "XEQM"}
-REMOTE_NODE_DEFAULT_PORTS = {"monero": 18081, "wownero": 34568, "xeqm": 9231}
+# XEQM remote wallets use 9232 (public restricted RPC); 9231 is admin-only.
+REMOTE_NODE_DEFAULT_PORTS = {"monero": 18081, "wownero": 34568, "xeqm": 9232}
+
+# Public nodes offered in the remote node dropdowns.  Third-party nodes see the
+# wallet's IP and lookups, so they are never marked trusted.  Checked 2026-12-11.
+REMOTE_NODE_PRESETS = {
+    "monero": [
+        {"label": "Cake Wallet", "host": "xmr-node.cakewallet.com", "port": 18081},
+        {"label": "Seth for Privacy", "host": "node.sethforprivacy.com", "port": 18089},
+        {"label": "MoneroDevs", "host": "node.monerodevs.org", "port": 18089},
+        {"label": "HashVault", "host": "nodes.hashvault.pro", "port": 18081},
+        {"label": "Stack Wallet", "host": "monero.stackwallet.com", "port": 18081},
+        {"label": "Mullvad", "host": "monero.mullvad.net", "port": 18081},
+    ],
+    "wownero": [
+        {"label": "spippolatori.it", "host": "spippolatori.it", "port": 34568},
+    ],
+    # Same list as xeqm-cake-wallet assets/xeqm_node_list.yml (pn-2 is its default).
+    "xeqm": [
+        {"label": "XEQMLabs US Central (pn-2)", "host": "pn-2.xeqmlabs.com", "port": 9232},
+        {"label": "XEQMLabs US Central (pn-1)", "host": "pn-1.xeqmlabs.com", "port": 9232},
+        {"label": "XEQMLabs EU (pn-3)", "host": "pn-3.xeqmlabs.com", "port": 9232},
+        {"label": "XEQMLabs EU (pn-4)", "host": "pn-4.xeqmlabs.com", "port": 9232},
+        {"label": "XEQMLabs Sydney (pn-5)", "host": "pn-5.xeqmlabs.com", "port": 9232},
+    ],
+}
 RESTORE_HEIGHT_ARGS = {
     "monero": "xmrrestoreheight",
     "wownero": "wowrestoreheight",

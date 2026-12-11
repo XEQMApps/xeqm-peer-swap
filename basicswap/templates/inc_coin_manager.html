@@ -131,12 +131,21 @@
     {% endif %}
 
     {% if c.remote_capable %}
+    {% set p0 = c.remote_presets[0] if c.remote_presets else none %}
     <div class="grid grid-cols-3 gap-2" data-show-for="remote">
+     <label class="col-span-3 text-xs bsx-muted">Node
+      <select class="bsx-input w-full mt-1" data-remote-preset data-host="remotehost_{{ c.name }}" data-port="remoteport_{{ c.name }}" data-trust="trustremote_{{ c.name }}">
+       {% for n in c.remote_presets %}
+       <option value="{{ n.host }}:{{ n.port }}" {% if loop.first %}selected{% endif %}>{{ n.label }} · {{ n.host }}:{{ n.port }}</option>
+       {% endfor %}
+       <option value="" {% if not p0 %}selected{% endif %}>{% if p0 %}Enter my own node…{% else %}No public nodes listed · enter your own node{% endif %}</option>
+      </select>
+     </label>
      <label class="col-span-2 text-xs bsx-muted">Node host
-      <input type="text" name="remotehost_{{ c.name }}" placeholder="node.example.com" class="bsx-input w-full mt-1">
+      <input type="text" name="remotehost_{{ c.name }}" value="{{ p0.host if p0 else '' }}" placeholder="node.example.com" class="bsx-input w-full mt-1">
      </label>
      <label class="text-xs bsx-muted">Port
-      <input type="number" name="remoteport_{{ c.name }}" placeholder="{{ c.remote_port_hint }}" class="bsx-input w-full mt-1">
+      <input type="number" name="remoteport_{{ c.name }}" value="{{ p0.port if p0 else '' }}" placeholder="{{ c.remote_port_hint }}" class="bsx-input w-full mt-1">
      </label>
      <label class="col-span-3 inline-flex items-center gap-2 text-xs bsx-muted">
       <input type="checkbox" name="trustremote_{{ c.name }}" value="true" class="rounded"> I run this node (trusted)
@@ -342,3 +351,49 @@
 })();
 </script>
 
+<script>
+// Remote node dropdowns: a preset fills host + port; typing switches to "own node".
+(function () {
+  function field(sel, key) {
+    var n = sel.dataset[key];
+    var scope = sel.closest('form') || document;
+    return n ? scope.querySelector('[name="' + n + '"]') : null;
+  }
+  document.addEventListener('change', function (e) {
+    var sel = e.target;
+    if (sel.matches && sel.matches('[data-remote-preset]')) {
+      var host = field(sel, 'host'), port = field(sel, 'port'), trust = field(sel, 'trust');
+      if (sel.value) {
+        var i = sel.value.lastIndexOf(':');
+        if (host) host.value = sel.value.slice(0, i);
+        if (port) port.value = sel.value.slice(i + 1);
+        if (trust) trust.checked = false; // public nodes are never trusted
+      } else if (host) {
+        host.value = ''; if (port) port.value = ''; host.focus();
+      }
+    } else if (sel.matches && sel.matches('[data-remote-preset-add]')) {
+      var ta = document.getElementById(sel.dataset.remotePresetAdd);
+      if (!ta || !sel.value) return;
+      var want = sel.value === '*'
+        ? Array.prototype.slice.call(sel.options).map(function (o) { return o.value; }).filter(function (v) { return v && v !== '*'; })
+        : [sel.value];
+      var lines = ta.value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+      want.forEach(function (v) { if (lines.indexOf(v) === -1) lines.push(v); });
+      ta.value = lines.join('\n');
+      sel.value = '';
+    }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t.name || !/^(sw)?remote(host|port)_/.test(t.name)) return;
+    var scope = t.closest('form') || document;
+    scope.querySelectorAll('[data-remote-preset]').forEach(function (sel) {
+      if (sel.dataset.host !== t.name && sel.dataset.port !== t.name) return;
+      var host = field(sel, 'host'), port = field(sel, 'port');
+      var hp = (host ? host.value.trim() : '') + ':' + (port ? port.value.trim() : '');
+      var match = Array.prototype.some.call(sel.options, function (o) { return o.value === hp; });
+      sel.value = match ? hp : '';
+    });
+  });
+})();
+</script>

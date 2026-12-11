@@ -28,9 +28,22 @@
     <div class="bsx-frow">
      <label class="bsx-flabel">Remote node</label>
      <div class="bsx-ffield">
+      {% set saved_hp = (cmc.remote_host_saved ~ ':' ~ cmc.remote_port_saved) if cmc.remote_host_saved else '' %}
+      {% set preset_hps = [] %}{% for n in cmc.remote_presets or [] %}{% set _ = preset_hps.append(n.host ~ ':' ~ n.port) %}{% endfor %}
+      {% set p0 = cmc.remote_presets[0] if (cmc.remote_presets and not saved_hp) else none %}
+      {% set init_host = p0.host if p0 else (cmc.remote_host_saved or '') %}
+      {% set init_port = p0.port if p0 else (cmc.remote_port_saved or '') %}
+      {% if p0 %}{% set saved_hp = p0.host ~ ':' ~ p0.port %}{% endif %}
+      <select class="bsx-input" data-remote-preset data-host="swremotehost_{{ cmc.name }}" data-port="swremoteport_{{ cmc.name }}" data-trust="swtrustremote_{{ cmc.name }}" aria-label="{{ cmc.display_name }} public node">
+       {% for n in cmc.remote_presets or [] %}
+       {% set hp = n.host ~ ':' ~ n.port %}
+       <option value="{{ hp }}" {% if hp == saved_hp %}selected{% endif %}>{{ n.label }} · {{ hp }}</option>
+       {% endfor %}
+       <option value="" {% if saved_hp not in preset_hps %}selected{% endif %}>{% if cmc.remote_presets %}Enter my own node…{% else %}No public nodes listed · enter your own node{% endif %}</option>
+      </select>
       <div class="bsx-inline">
-       <input type="text" name="swremotehost_{{ cmc.name }}" value="{{ cmc.remote_host_saved or '' }}" placeholder="node.example.com" class="bsx-input bsx-grow" aria-label="{{ cmc.display_name }} remote node host">
-       <input type="number" name="swremoteport_{{ cmc.name }}" value="{{ cmc.remote_port_saved or '' }}" placeholder="{{ cmc.remote_port_hint }}" class="bsx-input bsx-w-port" aria-label="{{ cmc.display_name }} remote node port">
+       <input type="text" name="swremotehost_{{ cmc.name }}" value="{{ init_host }}" placeholder="node.example.com" class="bsx-input bsx-grow" aria-label="{{ cmc.display_name }} remote node host">
+       <input type="number" name="swremoteport_{{ cmc.name }}" value="{{ init_port }}" placeholder="{{ cmc.remote_port_hint }}" class="bsx-input bsx-w-port" aria-label="{{ cmc.display_name }} remote node port">
       </div>
       <label class="bsx-check"><input type="checkbox" name="swtrustremote_{{ cmc.name }}" value="true"> I run this node (trusted)</label>
       {% if cmc.chain_db_size %}
@@ -97,8 +110,17 @@
   <div class="bsx-frow">
    <label class="bsx-flabel" for="remotedaemonurls_{{ ch.name }}">Trusted public nodes</label>
    <div class="bsx-ffield">
-    <textarea id="remotedaemonurls_{{ ch.name }}" class="bsx-input bsx-mono" placeholder="node.xmr.to:18081&#10;node2.xmr.to:18081" name="remotedaemonurls_{{ ch.name }}" rows="10">{{ ch.remotedaemonurls }}</textarea>
-    <p class="bsx-fhelp">One host:port per line. Used when auto-select is on.</p>
+    {% if ch.remote_presets %}
+    <select class="bsx-input" data-remote-preset-add="remotedaemonurls_{{ ch.name }}" aria-label="Add a public {{ ch.display_name }} node">
+     <option value="" selected>Add a public node…</option>
+     <option value="*">All listed nodes</option>
+     {% for n in ch.remote_presets %}
+     <option value="{{ n.host }}:{{ n.port }}">{{ n.label }} · {{ n.host }}:{{ n.port }}</option>
+     {% endfor %}
+    </select>
+    {% endif %}
+    <textarea id="remotedaemonurls_{{ ch.name }}" class="bsx-input bsx-mono" placeholder="node.example.com:{{ ch.remote_port_hint or 18081 }}" name="remotedaemonurls_{{ ch.name }}" rows="10">{{ ch.remotedaemonurls }}</textarea>
+    <p class="bsx-fhelp">One host:port per line. Used when auto-select is on. Pick from the list above or type your own.</p>
    </div>
   </div>
  </section>

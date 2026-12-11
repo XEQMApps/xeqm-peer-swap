@@ -31,6 +31,7 @@ from basicswap.basicswap_util import (
 from basicswap.chainparams import (
     Coins,
 )
+from basicswap.coin_manager import REMOTE_NODE_DEFAULT_PORTS, REMOTE_NODE_PRESETS
 from basicswap.interface.evm.base import nodesWithSelected
 from basicswap.util.rfc2440 import rfc2440_hash_password
 
@@ -596,6 +597,12 @@ def page_settings(self, url_split, post_string):
             )
             chains_formatted[-1]["autosetdaemon"] = c.get(
                 "automatically_select_daemon", False
+            )
+            chains_formatted[-1]["remote_presets"] = REMOTE_NODE_PRESETS.get(
+                name, []
+            )
+            chains_formatted[-1]["remote_port_hint"] = REMOTE_NODE_DEFAULT_PORTS.get(
+                name, ""
             )
         else:
             chains_formatted[-1]["conf_target"] = c.get("conf_target", 2)
