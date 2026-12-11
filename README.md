@@ -12,29 +12,15 @@ PeerLabX. It is built on [BasicSwap](https://github.com/basicswap/basicswap).
 
 **Version:** [v1.0.0_Beta.1](config.json)<!-- keep in sync with "version" in config.json -->
 
-> [!TIP]
-> **Easy install** with the scripts in the [`install`](install) folder:
-> [Linux](#quick-start-linux) or [Windows](#windows-wsl-2).
->
-> **Linux** ([`install/linux`](install/linux)):
->
-> | Script | What it does |
-> |---|---|
-> | [`./install/linux/init.sh`](install/linux/init.sh) | Installs everything and opens wallet setup; later runs just start PeerSwap. |
-> | [`./install/linux/stop.sh`](install/linux/stop.sh) | Stops PeerSwap and all its services: coin daemons, its Tor and gpg-agent. |
-> | [`./install/linux/restart.sh`](install/linux/restart.sh) | Stops PeerSwap cleanly and starts it again. |
-> | [`./install/linux/clean.sh`](install/linux/clean.sh) | Removes the install to start over; wallets are backed up, not deleted. |
->
-> Run any of them with `--help` for options.
->
-> **Windows 10/11** ([`install/windows`](install/windows)): double-click
-> [`Install-PeerSwap.cmd`](install/windows/Install-PeerSwap.cmd). It sets up WSL 2 and
-> Ubuntu, installs PeerSwap and adds Start menu shortcuts.
+## Install
 
-**BasicSwap (upstream):** **[Official Website](https://basicswapdex.com)** | **[News](https://particl.news)** | **[Tutorials](https://academy.particl.io)** | **[Chat]( https://matrix.to/#/#basicswap:matrix.org )**
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Quick start (Linux)
+### Linux
 
+Ubuntu 24.04+, or another distribution with apt, dnf, pacman or zypper and Python 3.11+.
 
 ```bash
 git clone https://github.com/XEQMApps/xeqm-peer-swap.git
@@ -42,95 +28,120 @@ cd xeqm-peer-swap
 ./install/linux/init.sh
 ```
 
-`init.sh` installs the system packages and Python dependencies it needs (it asks for
-`sudo` only to install packages), then opens a one-time setup page. If no browser
-opens, go to **http://127.0.0.1:12699/setup/** (it's printed at the end of the output):
+`init.sh` installs what PeerSwap needs (it asks for `sudo` only to install packages), then
+opens wallet setup at **http://127.0.0.1:12699/setup/**. Create a new wallet (write down the
+24-word recovery phrase it shows once) or restore one, and press **Launch**. PeerSwap then
+runs at **http://127.0.0.1:12700/**.
+
+**Scripts** in [`install/linux`](install/linux):
+
+* [`init.sh`](install/linux/init.sh): install, then start PeerSwap
+* [`stop.sh`](install/linux/stop.sh): stop PeerSwap, coin daemons and Tor
+* [`restart.sh`](install/linux/restart.sh): restart PeerSwap
+* [`clean.sh`](install/linux/clean.sh): remove the install (wallets are backed up)
+
+Add `--help` for options. More in [Linux details](#linux-details).
+
+</td>
+<td width="50%" valign="top">
+
+### Windows
+
+Windows 10 (version 2004 or newer) or Windows 11, 64-bit.
+
+1. **Get PeerSwap** with [Git for Windows](https://git-scm.com/download/win), so
+   **Settings → About** can update it:
+
+   ```bat
+   git clone https://github.com/XEQMApps/xeqm-peer-swap.git
+   ```
+
+   Or click **Code → Download ZIP** on GitHub and extract it.
+2. **Double-click** [`install\windows\Install-PeerSwap.cmd`](install/windows/Install-PeerSwap.cmd).
+   If Windows shows "Windows protected your PC", click **More info → Run anyway**.
+3. **Follow the window.** It sets up WSL 2 and Ubuntu if needed (one administrator prompt
+   and one restart), asks you to create a Linux username and password, installs PeerSwap
+   and opens wallet setup in your browser.
+
+**Shortcuts** it adds:
+
+* **PeerSwap** (desktop, Start menu): start and open it
+* **Stop PeerSwap**: stop PeerSwap, coin daemons and Tor
+* **Restart PeerSwap**: restart PeerSwap
+* **PeerSwap Linux terminal**: open Ubuntu in the PeerSwap folder
+
+Stop PeerSwap before shutting down Windows. More in [Windows details](#windows-details).
+
+</td>
+</tr>
+</table>
+
+**BasicSwap (upstream):** **[Official Website](https://basicswapdex.com)** | **[News](https://particl.news)** | **[Tutorials](https://academy.particl.io)** | **[Chat]( https://matrix.to/#/#basicswap:matrix.org )**
+
+Table of Contents
+
+* [Install](#install)
+* [Linux details](#linux-details)
+* [Windows details](#windows-details)
+* [About](#about)
+* [Features](#features)
+* [Available Assets](#available-assets)
+* [Participate](#participate)
+* [Tutorials](#tutorials)
+* [License](#license)
+
+## Linux details
+
+**Wallet setup.** If no browser opens, go to **http://127.0.0.1:12699/setup/** (the link is
+also printed at the end of the output):
 
 * **Create a new wallet:** shows a new 24-word Particl recovery phrase once. Write it
   down, tick the box and press **Launch**.
 * **Restore from Particl recovery phrase:** enter an existing phrase.
 
-PeerSwap starts with the Particl wallet only. Add other coins in
+**Coins and updates.** PeerSwap starts with the Particl wallet only. Add other coins in
 **Settings → Coin Manager**, and update the software from **Settings → About**.
-Run `./install/linux/init.sh` again any time to start PeerSwap. `./install/linux/init.sh --help` lists the options
-(for example `--datadir=`).
 
-Tor is on by default: `init.sh` installs Tor and runs a private Tor instance for
-PeerSwap (ports 19050/19051, separate from any system Tor), and new installs use
-both SMSG and Nostr for offers. Use `./install/linux/init.sh --no-tor` on first setup to skip Tor,
-or switch it in **Settings → Tor** later. An XEQM full node can't use Tor; use an
-XEQM remote node for privacy.
+**Starting and stopping.** Run `./install/linux/init.sh` again any time to start PeerSwap,
+for example after a reboot. `./install/linux/stop.sh` stops PeerSwap and everything it runs
+(`--keep-tor` leaves Tor running); `./install/linux/restart.sh` stops it cleanly and starts
+it again. `./install/linux/init.sh --help` lists the options (for example `--datadir=`).
 
-Use `./install/linux/stop.sh` to stop PeerSwap and everything it runs (coin daemons,
-its Tor instance and gpg-agent; `--keep-tor` leaves Tor running), and
-`./install/linux/restart.sh` to stop it cleanly and start it again.
+**Tor.** Tor is on by default: `init.sh` installs Tor and runs a private Tor instance for
+PeerSwap (ports 19050/19051, separate from any system Tor), and new installs use both SMSG
+and Nostr for offers. Use `./install/linux/init.sh --no-tor` on first setup to skip Tor, or
+switch it in **Settings → Tor** later. An XEQM full node can't use Tor; use an XEQM remote
+node for privacy.
 
-### Windows (WSL 2)
+## Windows details
 
-PeerSwap runs on Windows through **WSL 2** (Windows Subsystem for Linux), which is built
-into Windows: it runs PeerSwap's Linux version in a small Ubuntu system, and you use
-PeerSwap in your normal Windows browser. The installer sets everything up.
+PeerSwap runs on Windows through **WSL 2** (Windows Subsystem for Linux), which is built into
+Windows: it runs PeerSwap's Linux version in a small Ubuntu system, and you use PeerSwap in
+your normal Windows browser.
 
-**You need:**
+**You need** about 2 GB of free disk space (plus space for the coins you add),
+virtualization turned on in your PC's BIOS/UEFI settings (most PCs have it on already), and
+an administrator password the first time, to install WSL.
 
-* Windows 10 version 2004 (build 19041) or newer, or Windows 11, 64-bit.
-* Virtualization turned on in your PC's BIOS/UEFI settings (most PCs have it on already).
-* About 2 GB of free disk space, plus space for the coins you add.
-* An administrator password, the first time only, to install WSL.
-
-**1. Get PeerSwap**
-
-* **With Git for Windows** (recommended, so **Settings → About** can update PeerSwap):
-  open a Command Prompt and run
-
-  ```bat
-  git clone https://github.com/XEQMApps/xeqm-peer-swap.git
-  ```
-
-* **Or as a zip:** on GitHub, click **Code → Download ZIP**, then right-click the zip and
-  choose **Extract All**. Updates then mean downloading a new zip.
-
-**2. Run the installer**
-
-Open the PeerSwap folder, go to `install\windows` and double-click
-**`Install-PeerSwap.cmd`**. If Windows shows "Windows protected your PC", click
-**More info → Run anyway**.
-
-**3. Follow the steps in the window**
+**What the installer does**
 
 1. **WSL** (only if it isn't installed yet): click **Yes** when Windows asks for
-   administrator rights. When asked, restart Windows. After you sign in again, the
+   administrator rights, then restart Windows when asked. After you sign in again, the
    installer opens and carries on by itself.
-2. **Ubuntu 24.04** (only if it isn't installed yet): it downloads (about 500 MB) and asks
-   you to **create a Linux username and password**. They're only for Linux, not your
-   Windows account; remember the password, as PeerSwap asks for it in the next step. If
-   you then see a Linux prompt ending in `$`, type `exit` and press Enter.
-3. **PeerSwap** is copied into Ubuntu (`~/peerswap`). It installs the Linux packages it
-   needs (enter your Linux password when asked), which takes a few minutes the first time.
-4. **Wallet setup** opens in your browser at **http://127.0.0.1:12699/setup/**:
-   * **Create a new wallet:** shows a new 24-word Particl recovery phrase once. Write it
-     down, tick the box and press **Launch**.
-   * **Restore from Particl recovery phrase:** enter an existing phrase.
+2. **Ubuntu 24.04** (only if it isn't installed yet): it downloads (about 500 MB) and asks you
+   to **create a Linux username and password**. They're only for Linux, not your Windows
+   account; remember the password, as PeerSwap asks for it in the next step. If you then see
+   a Linux prompt ending in `$`, type `exit` and press Enter.
+3. **PeerSwap** is copied into Ubuntu (`~/peerswap`) and installs the Linux packages it needs
+   (enter your Linux password when asked). This takes a few minutes the first time.
+4. **Wallet setup** opens in your browser, as on [Linux](#linux-details). Keep the installer
+   window open until PeerSwap has started at **http://127.0.0.1:12700/**, then close it.
 
-   Keep the installer window open until PeerSwap has started; then PeerSwap opens at
-   **http://127.0.0.1:12700/** and you can close the window.
+PeerSwap keeps running after you close its window, and stops when Windows restarts: start it
+again with the **PeerSwap** shortcut.
 
-**Everyday use**
-
-| Shortcut | Where | What it does |
-|---|---|---|
-| **PeerSwap** | Desktop, Start menu | Starts PeerSwap and opens it in your browser |
-| **Stop PeerSwap** | Start menu | Stops PeerSwap, its coin daemons and Tor |
-| **Restart PeerSwap** | Start menu | Restarts PeerSwap |
-| **PeerSwap Linux terminal** | Start menu | Opens Ubuntu in the PeerSwap folder |
-
-* PeerSwap keeps running after you close its window. Use **Stop PeerSwap** before
-  shutting down Windows, so the coin daemons close cleanly.
-* PeerSwap stops when Windows restarts; start it again with the **PeerSwap** shortcut.
-* Add other coins in **Settings → Coin Manager**, as on Linux.
-
-**Installer options.** Run them from a Command Prompt in the `install\windows` folder,
-for example `Install-PeerSwap.cmd -AutoStart`:
+**Installer options.** Run them from a Command Prompt in the `install\windows` folder, for
+example `Install-PeerSwap.cmd -AutoStart`:
 
 | Option | What it does |
 |---|---|
@@ -141,40 +152,25 @@ for example `Install-PeerSwap.cmd -AutoStart`:
 | `-LinuxDir DIR` | Put PeerSwap somewhere else in Linux instead of `~/peerswap` |
 | `-Uninstall` | Remove the shortcuts (PeerSwap, wallets and Ubuntu stay) |
 
-**Your wallets**
-
-* Wallets are stored inside Ubuntu (`~/.basicswap`), reachable from Windows Explorer at
-  `\\wsl$\Ubuntu-24.04\home\<user>\.basicswap`.
-* **Removing Ubuntu (`wsl --unregister`) deletes them**, so keep your recovery phrase safe.
+**Your wallets** are stored inside Ubuntu (`~/.basicswap`), reachable from Windows Explorer at
+`\\wsl$\Ubuntu-24.04\home\<user>\.basicswap`. **Removing Ubuntu (`wsl --unregister`) deletes
+them**, so keep your recovery phrase safe.
 
 **Uninstalling**
 
 1. Open the **PeerSwap Linux terminal** shortcut and run `./install/linux/clean.sh`. It stops
-   PeerSwap and moves your wallet data to a backup (`~/.basicswap.backup-<date>`); it
-   doesn't delete it.
+   PeerSwap and moves your wallet data to a backup (`~/.basicswap.backup-<date>`); it doesn't
+   delete it.
 2. Run `Install-PeerSwap.cmd -Uninstall` to remove the shortcuts.
 
 **Troubleshooting**
 
-* *"Virtualization" or "WSL 2 requires an update" errors:* turn on virtualization
-  (Intel VT-x or AMD-V/SVM) in the BIOS/UEFI settings, or run `wsl --update` in PowerShell.
+* *"Virtualization" or "WSL 2 requires an update" errors:* turn on virtualization (Intel VT-x
+  or AMD-V/SVM) in the BIOS/UEFI settings, or run `wsl --update` in PowerShell.
 * *The browser didn't open:* go to **http://127.0.0.1:12700/** yourself (or
   **http://127.0.0.1:12699/setup/** during first setup).
-* *Manual setup:* in PowerShell run `wsl --install -d Ubuntu-24.04`, then follow
-  [Quick start](#quick-start-linux) inside Ubuntu.
-
-The version number lives in [`config.json`](config.json).
-
-Table of Contents
-
-* [Quick start (Linux)](#quick-start-linux)
-* [Windows (WSL 2)](#windows-wsl-2)
-* [About](#about)
-* [Features](#features)
-* [Available Assets](#available-assets)
-* [Participate](#participate)
-* [Tutorials](#tutorials)
-* [License](#license)
+* *Manual setup:* in PowerShell run `wsl --install -d Ubuntu-24.04`, then follow the
+  [Linux install](#install) inside Ubuntu.
 
 ## About
 
