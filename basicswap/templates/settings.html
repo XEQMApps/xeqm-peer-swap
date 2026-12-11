@@ -759,7 +759,9 @@
      var stateEl = document.getElementById('bsx-about-restart-state');
      var wentDown = false, started = Date.now();
      function poll() {
-       fetch('/json/help', { cache: 'no-store' }).then(function () {
+       fetch('/json/help', { cache: 'no-store' }).then(function (r) {
+         // The job's holding page answers while BasicSwap is down: show it.
+         if (r.headers.get('X-BSX-Maintenance')) { window.location.href = '/settings?r=' + Date.now() + '#about'; return; }
          if (wentDown) {
            stateEl.textContent = 'Back online, reloading…';
            window.location.href = '/settings?r=' + Date.now() + '#about';

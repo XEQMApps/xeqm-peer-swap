@@ -521,7 +521,12 @@ class HttpHandler(BaseHTTPRequestHandler):
         if not nonce or not hmac.compare_digest(
             token, self.server.session_tokens.get("csrf", "")
         ):
-            messages.append("Invalid form token.")
+            # Tokens are per process, so this is almost always a page loaded
+            # before BasicSwap restarted (e.g. after adding a coin).
+            messages.append(
+                "This page expired because BasicSwap restarted since it was "
+                "loaded. Nothing was changed: reload the page and try again."
+            )
             return None
         # One nonce per render, shared by its forms: a page must reload between posts.
         with self.server.form_id_lock:

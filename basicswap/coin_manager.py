@@ -426,6 +426,44 @@ def buildAddCoinJob(
     }
 
 
+ACTIVE_JOB_STATES = (
+    "queued",
+    "waiting_for_shutdown",
+    "updating",
+    "running_prepare",
+    "restarting",
+)
+# A job still "active" after this long is assumed to have died.
+ACTIVE_JOB_MAX_AGE = 30 * 60
+
+
+def _checkNoActiveJob(paths: dict) -> None:
+    """Refuse a second job while one is pending: BasicSwap keeps serving pages
+    for a few seconds while it shuts down, and a second post would overwrite
+    the first job before its helper reads it."""
+    now = time.time()
+    busy = False
+    try:
+        busy = now - os.path.getmtime(paths["job"]) < ACTIVE_JOB_MAX_AGE
+    except OSError:
+        pass
+    if not busy:
+        try:
+            with open(paths["status"]) as fp:
+                st = json.load(fp)
+            busy = (
+                st.get("state") in ACTIVE_JOB_STATES
+                and now - int(st.get("time", 0)) < ACTIVE_JOB_MAX_AGE
+            )
+        except (OSError, ValueError):
+            pass
+    if busy:
+        raise ValueError(
+            "Another change is already being applied and BasicSwap is about to "
+            "restart. Wait for it to finish, then try again."
+        )
+
+
 def launchJob(
     swap_client, job: dict, restart: bool = True, wallet_password: str = ""
 ) -> None:
@@ -434,6 +472,7 @@ def launchJob(
     The caller stops BasicSwap afterwards; the helper waits for it to exit."""
     data_dir = swap_client.data_dir
     paths = jobPaths(data_dir)
+    _checkNoActiveJob(paths)
     job = dict(job)
     job["data_dir"] = data_dir
     job["wait_pid"] = os.getpid()

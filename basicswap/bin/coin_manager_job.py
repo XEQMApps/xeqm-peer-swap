@@ -24,7 +24,9 @@ import sys
 import time
 
 from basicswap.app_info import INSTALL_STAMP, dependencyStamp
+from basicswap.bin.maintenance_server import MaintenanceServer
 from basicswap.coin_manager import (
+    getDisplayName,
     coreConfPath,
     jobPaths,
     writeConfValue,
@@ -127,6 +129,11 @@ def applyUpdate(upd: dict, say) -> tuple:
         return False, f"Dependency install failed, kept the previous version: {e}"
 
 
+def readJson(path):
+    with open(path) as fp:
+        return json.load(fp)
+
+
 def main():
     job_path = sys.argv[1]
     with open(job_path) as fp:
@@ -146,6 +153,7 @@ def main():
         status = {
             "state": state,
             "coin": job.get("coin"),
+            "coin_display": getDisplayName(job["coin"]) if job.get("coin") else None,
             "action": job.get("action"),
             "time": int(time.time()),
         }
@@ -172,6 +180,31 @@ def main():
         time.sleep(1)
     say("BasicSwap has stopped.")
     time.sleep(2)
+
+    # Answer on BasicSwap's address while it's down: a progress page instead of
+    # "Unable to connect", and forms posted meanwhile are refused, not lost.
+    holding = None
+    try:
+        with open(os.path.join(data_dir, "basicswap.json")) as fp:
+            ui = json.load(fp)
+        holding = MaintenanceServer(
+            ui.get("htmlhost", "127.0.0.1"),
+            int(ui.get("htmlport", 12700)),
+            lambda: readJson(paths["status"]),
+        )
+        holding.start()
+    except Exception as e:
+        holding = None
+        say(f"Holding page not started: {e}")
+
+    def stopHolding():
+        nonlocal holding
+        if holding:
+            try:
+                holding.stop()
+            except Exception as e:
+                say(f"Holding page did not stop cleanly: {e}")
+            holding = None
 
     ok = True
     error = ""
@@ -244,6 +277,7 @@ def main():
 
     if job.get("restart", True):
         setStatus("restarting", ok=ok, error=error)
+        stopHolding()  # free the UI port for BasicSwap
         cmd = [job["python"], "-m", "basicswap.bin.run"] + job.get("run_args", [])
         console = open(os.path.join(data_dir, "run-console.log"), "a")
         subprocess.Popen(
@@ -257,6 +291,7 @@ def main():
             env={k: v for k, v in os.environ.items() if k != "WALLET_ENCRYPTION_PWD"},
         )
         say("BasicSwap restarted.")
+    stopHolding()
     setStatus("done" if ok else "failed", error=error)
     return 0 if ok else 1
 
